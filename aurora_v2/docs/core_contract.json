@@ -239,6 +239,23 @@
   "redact": "(text: str) -> str",
   "safe_export": "(rows: Sequence[Dict[str, str]], schema: Sequence[aurora.privacy.Field], allow: Sequence[str] = ('public', 'internal')) -> List[Dict[str, str]]"
  },
+ "aurora.research.edge_search": {
+  "Result": "class",
+  "breakout": "(closes: 'Sequence[float]', p: 'Dict[str, float]') -> 'List[int]'",
+  "evaluate": "(closes: 'Sequence[float]', key: 'str', params: 'Dict[str, float]', cost_bps: 'float' = 8.0, min_trades: 'int' = 30) -> 'Result'",
+  "mean_reversion": "(closes: 'Sequence[float]', p: 'Dict[str, float]') -> 'List[int]'",
+  "momentum": "(closes: 'Sequence[float]', p: 'Dict[str, float]') -> 'List[int]'",
+  "premise": "(key: 'str')",
+  "search": "(series: 'Sequence[float]', grid: 'Dict[str, Sequence[Dict[str, float]]]', cost_bps: 'float' = 8.0) -> 'Dict[str, object]'",
+  "split": "(closes: 'Sequence[float]', in_sample: 'float' = 0.7) -> 'tuple'"
+ },
+ "aurora.research.prereg": {
+  "Prereg": "class",
+  "load": "(path: 'str' = 'docs/prereg.json') -> 'List[Dict[str, Any]]'",
+  "store": "(records: 'Sequence[Dict[str, Any]]', path: 'str' = 'docs/prereg.json') -> 'str'",
+  "verdict": "(metrics: 'Dict[str, float]', rule: 'Optional[Dict[str, float]]' = None, tests_run: 'int' = 1) -> 'Dict[str, Any]'",
+  "verify": "(record: 'Dict[str, Any]') -> 'bool'"
+ },
  "aurora.saas.auth_store": {
   "AuthStore": "class",
   "password_problem": "(password: 'str') -> 'Optional[str]'"

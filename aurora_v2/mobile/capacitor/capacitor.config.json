@@ -1,0 +1,10 @@
+{
+  "appId": "com.aurora.client",
+  "appName": "AURORA",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "always" },
+  "plugins": { "SplashScreen": { "launchShowDuration": 800 } }
+}

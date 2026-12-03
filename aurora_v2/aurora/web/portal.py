@@ -123,6 +123,28 @@ async function step3() {
   } catch (e) { fail(e); }
 }
 
+async function stepBalance() {
+  const res1 = document.getElementById('resb'); res1.textContent = '...';
+  const body = {
+    permission: document.getElementById('perm').checked,
+    monthly_spend: Number(document.getElementById('spend').value || 0),
+    assets: [{kind: document.getElementById('akind').value,
+              value: Number(document.getElementById('aval').value || 0), label: 'دارایی'}],
+    needs: [{label: document.getElementById('nlabel').value || 'تعهد',
+             amount: Number(document.getElementById('namt').value || 0),
+             due_days: Number(document.getElementById('ndue').value || 365)}]
+  };
+  const res = await fetch('/api/balance-sheet', {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const d = await res.json();
+  if (!res.ok) { res1.textContent = d.error || 'خطا'; return; }
+  const fmt = n => Number(n).toLocaleString('fa-IR');
+  res1.innerHTML = '<b>ثروت کل:</b> ' + fmt(d.total) +
+    ' · <b>نقدی:</b> ' + fmt(d.liquid) + ' · <b>غیرنقدی:</b> ' + fmt(d.illiquid) +
+    '<br><b>سرمایه قابل سرمایه‌گذاری:</b> ' + fmt(d.investable) +
+    (d.gaps && d.gaps.length ? '<br><span class="err">' + d.gaps.join(' · ') + '</span>' : '');
+}
+
 function logout() {
   fetch('/api/logout', {method: 'POST'}).finally(() => {
     sessionStorage.removeItem('aurora_token'); location.assign('/');
@@ -140,10 +162,10 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
 <title>AURORA · client area</title><style>{_CSS}</style></head>
 <body>
 <header><div class="brand">AURORA <span class="muted">client area</span></div>
-  <button class="ghost" onclick="logout()">خروج</button></header>
+  <a class="ghost" href="/journal" style="margin-inline-end:8px">ژورنال معاملات</a><button class="ghost" onclick="logout()">خروج</button></header>
 <main>
   <div class="steps"><span class="on">۱ روانشناسی</span><span>۲ احراز هویت</span>
-    <span>۳ سرمایه و ارز</span><span>۴ سبد</span></div>
+    <span>۳ سرمایه و ارز</span><span>۴ دارایی</span><span>۵ سبد</span></div>
   <div class="err" id="err"></div>
 
   <section class="card"><h2>۱ · ارزیابی روانشناسی</h2>
@@ -181,6 +203,28 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
       </select></div>
     </div>
     <button onclick="step3()">دریافت سبدهای پیشنهادی</button>
+  </section>
+
+
+  <section class="card" id="balance"><h2>۴ · دارایی و تعهدات</h2>
+    <p class="muted">بدون اجازه شما فهرست دارایی‌ها دریافت نمی‌شود. خانه و طلا با کسر ارزش حساب می‌شوند.</p>
+    <div class="row">
+      <div><label>نوع دارایی</label><select id="akind">
+        <option value="cash">نقد</option><option value="deposit">سپرده</option>
+        <option value="gold">طلا</option><option value="equity">سهام</option>
+        <option value="fund">صندوق</option><option value="crypto">رمزارز</option>
+        <option value="property">ملک</option><option value="receivable">طلب</option>
+      </select></div>
+      <div><label>ارزش</label><input id="aval" inputmode="decimal" value="0"></div>
+      <div><label>هزینه ماهانه زندگی</label><input id="spend" inputmode="decimal" value="0"></div>
+      <div><label>تعهد</label><input id="nlabel" placeholder="مثلاً پیش‌پرداخت خانه"></div>
+      <div><label>مبلغ تعهد</label><input id="namt" inputmode="decimal" value="0"></div>
+      <div><label>سررسید (روز)</label><input id="ndue" inputmode="numeric" value="365"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0">
+      <input type="checkbox" id="perm"> اجازه می‌دهم دارایی‌هایم برای محاسبه بررسی شود</label>
+    <div id="resb" class="card" style="background:#0e141c"></div>
+    <button onclick="stepBalance()">محاسبه سرمایه قابل سرمایه‌گذاری</button>
   </section>
 
   <div id="res3"></div>
