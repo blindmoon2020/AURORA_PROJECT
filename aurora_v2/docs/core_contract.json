@@ -1,4 +1,10 @@
 {
+ "aurora.advice.balance_sheet": {
+  "Asset": "class",
+  "BalanceSheet": "class",
+  "Need": "class",
+  "investable": "(assets: 'Sequence[Asset]', needs: 'Sequence[Need]', monthly_spend: 'float', permission: 'bool') -> 'BalanceSheet'"
+ },
  "aurora.advice.models": {
   "ModelPortfolio": "class",
   "Proposal": "class",
@@ -147,6 +153,12 @@
   "ModelCard": "class",
   "aurora_trend_card": "(created: 'str' = '2026-12-01') -> 'ModelCard'"
  },
+ "aurora.governance.progress": {
+  "Check": "class",
+  "checks": "() -> 'List[Check]'",
+  "render_markdown": "() -> 'str'",
+  "summary": "() -> 'Dict[str, object]'"
+ },
  "aurora.governance.status": {
   "collect": "() -> 'Dict[str, Any]'",
   "count_tests": "(start: 'str' = 'tests') -> 'int'",
@@ -271,6 +283,9 @@
   "missing_keys": "() -> 'Dict[str, List[str]]'",
   "supported": "() -> 'List[Dict[str, object]]'",
   "translate": "(key: 'str', locale: 'str' = 'fa') -> 'str'"
+ },
+ "aurora.web.journal_page": {
+  "render": "(locale: 'str' = 'fa', journal_dir: 'Optional[Path]' = None) -> 'str'"
  },
  "aurora.web.login": {
   "render": "(locale: 'str' = 'fa') -> 'str'"

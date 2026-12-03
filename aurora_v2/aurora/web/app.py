@@ -231,6 +231,30 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         except (ValueError, KeyError, TypeError) as exc:
             return _json(400, {"error": str(exc)}).with_security()
 
+    if method == "GET" and path.split("?")[0] == "/journal":
+        from aurora.web import i18n
+        from aurora.web.journal_page import render as render_journal
+        query = path.split("?", 1)[1] if "?" in path else ""
+        locale = next((p.split("=", 1)[1] for p in query.split("&") if p.startswith("lang=")), i18n.DEFAULT_LOCALE)
+        return Response(200, render_journal(locale if locale in i18n.LOCALES else i18n.DEFAULT_LOCALE),
+                        {"Content-Type": "text/html; charset=utf-8"}).with_security()
+
+    if method == "POST" and path == "/api/balance-sheet":
+        from aurora.advice import balance_sheet as bs
+        try:
+            payload = json.loads(body or "{}")
+        except json.JSONDecodeError:
+            return _json(400, {"error": "بدنه درخواست JSON معتبر نیست"}).with_security()
+        if not isinstance(payload, dict):
+            return _json(400, {"error": "بدنه درخواست باید شیء JSON باشد"}).with_security()
+        assets = [bs.Asset(str(a.get("kind", "other")), float(a.get("value", 0)),
+                           str(a.get("label", ""))) for a in payload.get("assets", [])]
+        needs = [bs.Need(str(n.get("label", "")), float(n.get("amount", 0)),
+                         int(n.get("due_days", 365))) for n in payload.get("needs", [])]
+        sheet = bs.investable(assets, needs, float(payload.get("monthly_spend", 0)),
+                              bool(payload.get("permission", False)))
+        return _json(200, sheet.to_dict()).with_security()
+
     if method == "GET" and path == "/api/model-cards":
         from aurora.web import endpoints
         return _json(200, endpoints.model_cards()).with_security()
