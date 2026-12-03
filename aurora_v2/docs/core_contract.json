@@ -110,6 +110,13 @@
   "capture": "(tickets: Sequence[aurora.execution.manual.OrderTicket], fills: Iterable[aurora.execution.manual.FillRecord], already_captured: Optional[Set[str]] = None, market_open_ts: Optional[Sequence[int]] = None) -> aurora.execution.fill_capture.CaptureReport",
   "ready_for_first_fill": "(report: aurora.execution.fill_capture.CaptureReport) -> tuple"
  },
+ "aurora.execution.guard": {
+  "GuardResult": "class",
+  "Limits": "class",
+  "Ticket": "class",
+  "check": "(targets: 'Dict[str, float]', prices: 'Dict[str, float]', limits: 'Limits' = Limits(max_weight=0.15, max_gross=1.0, max_names=40, min_ticket_value=0.0)) -> 'List[Tuple[str, str]]'",
+  "tickets": "(targets: 'Dict[str, float]', prices: 'Dict[str, float]', equity: 'float', decision_id: 'str', now_ts: 'int', ttl_seconds: 'int' = 21600, limit_buffer_bps: 'float' = 0.0, limits: 'Limits' = Limits(max_weight=0.15, max_gross=1.0, max_names=40, min_ticket_value=0.0)) -> 'GuardResult'"
+ },
  "aurora.execution.impact": {
   "ImpactEstimate": "class",
   "Latency": "class",
