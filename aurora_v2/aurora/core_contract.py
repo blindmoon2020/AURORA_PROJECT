@@ -45,6 +45,8 @@ CORE_MODULES: Tuple[str, ...] = (
     "aurora.monitoring.drift",
     "aurora.monitoring.weekly",
     "aurora.web.endpoints",
+    "aurora.data.survivorship",
+    "aurora.research.premises",
     "aurora.research.edge_search",
     "aurora.research.prereg",
     "aurora.governance.progress",

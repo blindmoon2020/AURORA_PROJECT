@@ -90,6 +90,11 @@
   "Database": "class",
   "scaling_note": "(writers_per_second: 'float' = 0.0) -> 'Tuple[str, str]'"
  },
+ "aurora.data.survivorship": {
+  "Coverage": "class",
+  "audit": "(directory: 'str | Path', delisted_column: 'str' = 'delisted_on') -> 'Coverage'",
+  "load_panel": "(directory: 'str | Path') -> 'Dict[str, List[float]]'"
+ },
  "aurora.execution.broker": {
   "BrokerAck": "class",
   "BrokerRouter": "class",
@@ -248,6 +253,13 @@
   "premise": "(key: 'str')",
   "search": "(series: 'Sequence[float]', grid: 'Dict[str, Sequence[Dict[str, float]]]', cost_bps: 'float' = 8.0) -> 'Dict[str, object]'",
   "split": "(closes: 'Sequence[float]', in_sample: 'float' = 0.7) -> 'tuple'"
+ },
+ "aurora.research.premises": {
+  "Premise": "class",
+  "Result": "class",
+  "available": "(premise: 'Premise', have: 'Sequence[str]') -> 'bool'",
+  "evaluate_tsmom": "(closes: 'Sequence[float]', lookback: 'int', cost_bps: 'float' = 6.0, split: 'float' = 0.7, trial_srs: 'Optional[Sequence[float]]' = None) -> 'Result'",
+  "tsmom_positions": "(closes: 'Sequence[float]', lookback: 'int') -> 'List[float]'"
  },
  "aurora.research.prereg": {
   "Prereg": "class",

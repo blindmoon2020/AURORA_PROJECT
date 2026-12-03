@@ -1,0 +1,35 @@
+name: nightly-research
+
+# Path 2 of the edge programme runs every night so the sample grows while nobody watches.
+# A failed symbol is a recorded gap; only a crash fails the job.
+
+on:
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aurora_v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run the pre-registered premises
+        env:
+          AURORA_PRICE_SOURCE: yahoo
+        run: python3 scripts/nightly_research.py
+      - name: Commit the ledger
+        run: |
+          git config user.email "aurora-bot@users.noreply.github.com"
+          git config user.name "AURORA bot"
+          git add journal/research_ledger.jsonl || true
+          git diff --staged --quiet || git commit -m "nightly research $(date -u +%Y-%m-%d)"
+          git push || true
