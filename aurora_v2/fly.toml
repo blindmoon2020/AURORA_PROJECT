@@ -1,0 +1,29 @@
+# Fly.io config. `fly launch --copy-config --no-deploy` then `fly volumes create aurora_data`.
+app = "aurora-client"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  AURORA_BEHIND_PROXY = "1"
+  AURORA_DB = "/data/aurora.db"
+  PORT = "8000"
+
+[[mounts]]
+  source = "aurora_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  path = "/healthz"

@@ -38,7 +38,9 @@ class LoginPageTests(unittest.TestCase):
         self.assertIn("aurora_session=", cookie)
         self.assertIn("HttpOnly", cookie)
         self.assertIn("SameSite=Strict", cookie)
-        self.assertIn("Secure", cookie)
+        # Secure is added only when the browser really used TLS; a Secure cookie on plain HTTP is
+        # dropped by the browser and turns a local run into an endless login loop.
+        self.assertNotIn("Secure", cookie)
 
     def test_wrong_password_returns_401_and_no_cookie(self):
         svc = _service()

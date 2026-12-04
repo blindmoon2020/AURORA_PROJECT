@@ -109,8 +109,12 @@ def make_server(host: str = "127.0.0.1", port: int = 8000, db_path: str = "auror
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="AURORA client server")
-    parser.add_argument("--host", default=os.environ.get("AURORA_HOST", "127.0.0.1"))
-    parser.add_argument("--port", type=int, default=int(os.environ.get("AURORA_PORT", "8000")))
+    # Free hosts inject PORT (Render, Fly, Railway); AURORA_PORT is our own override for a
+    # local run. 0.0.0.0 is required inside a container, 127.0.0.1 stays the safe default here.
+    default_host = os.environ.get("AURORA_HOST") or ("0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
+    default_port = os.environ.get("PORT") or os.environ.get("AURORA_PORT") or "8000"
+    parser.add_argument("--host", default=default_host)
+    parser.add_argument("--port", type=int, default=int(default_port))
     parser.add_argument("--db", default=os.environ.get("AURORA_DB", "aurora.db"))
     args = parser.parse_args()
     server, _auth = make_server(args.host, args.port, args.db)

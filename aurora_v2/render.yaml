@@ -1,0 +1,19 @@
+# Render blueprint. Free web service + a 1 GB disk so the SQLite database survives a deploy.
+# Import this file from the Render dashboard: New > Blueprint > point at this repository.
+services:
+  - type: web
+    name: aurora
+    runtime: docker
+    dockerfilePath: ./aurora_v2/Dockerfile
+    dockerContext: ./aurora_v2
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: AURORA_BEHIND_PROXY
+        value: "1"
+      - key: AURORA_DB
+        value: /data/aurora.db
+    disk:
+      name: aurora-data
+      mountPath: /data
+      sizeGB: 1

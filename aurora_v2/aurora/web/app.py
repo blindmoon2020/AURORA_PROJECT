@@ -16,6 +16,7 @@ client account.
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Tuple
@@ -84,6 +85,22 @@ def _cookie_token(headers: Dict[str, str]) -> str:
         if name == "aurora_session":
             return value.strip()
     return ""
+
+
+def _is_https(headers: Dict[str, str]) -> bool:
+    """True when the browser reached us over TLS, including behind a trusted reverse proxy."""
+    if headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() == "https":
+        return os.environ.get("AURORA_BEHIND_PROXY") == "1"
+    return headers.get("x-scheme", "").lower() == "https"
+
+
+def _cookie_flags(secure: bool = True) -> str:
+    """SameSite=Strict and HttpOnly always; Secure only when the request can carry it.
+
+    A `Secure` cookie is silently dropped by browsers on plain HTTP, which turns a local dev run
+    into an endless login loop. The flag therefore follows the scheme the client actually used.
+    """
+    return "HttpOnly; SameSite=Strict; Path=/" + ("; Secure" if secure else "")
 
 
 def _json(status: int, payload: Dict[str, Any]) -> Response:
@@ -177,7 +194,7 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
             return _json(401, {"error": str(exc)}).with_security()
         response = _json(200, {"token": token, "token_type": "bearer"}).with_security()
         response.headers["Set-Cookie"] = (
-            f"aurora_session={token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=3600")
+            f"aurora_session={token}; {_cookie_flags(_is_https(headers))}; Max-Age=3600")
         return response
 
     if method == "POST" and path == "/api/register":
@@ -205,7 +222,7 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
                 pass
         response = _json(200, {"ok": True}).with_security()
         response.headers["Set-Cookie"] = (
-            "aurora_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0")
+            f"aurora_session=; {_cookie_flags(_is_https(headers))}; Max-Age=0")
         return response
 
     if method == "GET" and path == "/api/languages":
