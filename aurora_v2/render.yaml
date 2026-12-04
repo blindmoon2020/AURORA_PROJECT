@@ -1,5 +1,11 @@
-# Render blueprint. Free web service + a 1 GB disk so the SQLite database survives a deploy.
-# Import this file from the Render dashboard: New > Blueprint > point at this repository.
+# Render blueprint · FREE plan. One click from the dashboard: New > Blueprint.
+#
+# Why there is no disk here: Render only attaches a persistent disk to a paid instance type, so a
+# blueprint that asks for `plan: free` AND a disk is rejected at validation. The free service
+# therefore writes SQLite to /tmp, which means every deploy and every restart starts with an empty
+# database. That is acceptable for a client demo (register, log in, walk the journey) and not
+# acceptable for real customers. Data on this plan is ephemeral: it is gone after every
+# deploy. Use render.paid.yaml when the platform goes live.
 services:
   - type: web
     name: aurora
@@ -7,13 +13,11 @@ services:
     dockerfilePath: ./aurora_v2/Dockerfile
     dockerContext: ./aurora_v2
     plan: free
+    region: frankfurt
     healthCheckPath: /healthz
+    autoDeployTrigger: commit
     envVars:
       - key: AURORA_BEHIND_PROXY
         value: "1"
       - key: AURORA_DB
-        value: /data/aurora.db
-    disk:
-      name: aurora-data
-      mountPath: /data
-      sizeGB: 1
+        value: /tmp/aurora.db

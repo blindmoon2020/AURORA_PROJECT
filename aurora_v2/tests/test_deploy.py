@@ -36,13 +36,32 @@ class DeploymentArtifactTests(unittest.TestCase):
         self.assertIn("/healthz", (ROOT / "render.yaml").read_text(encoding="utf-8"))
         self.assertIn("/healthz", (ROOT / "fly.toml").read_text(encoding="utf-8"))
 
-    def test_the_data_path_lives_on_a_mounted_disk(self):
-        for name in ("render.yaml", "fly.toml"):
-            text = (ROOT / name).read_text(encoding="utf-8")
-            self.assertIn("/data/aurora.db", text)
-            self.assertIn("/data", text)
+    def test_the_free_blueprint_does_not_ask_for_a_disk_it_cannot_have(self):
+        """Render rejects a blueprint that pairs plan: free with a disk, so the free file must
+        stay disk-free and say out loud that its data is ephemeral."""
+        text = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("disk:", text)
+        self.assertIn("/tmp/aurora.db", text)
+        self.assertIn("ephemeral", text)
+
+    def test_the_paid_blueprint_puts_the_database_on_a_disk(self):
+        text = (ROOT / "render.paid.yaml").read_text(encoding="utf-8")
+        self.assertIn("plan: starter", text)
+        self.assertIn("/data/aurora.db", text)
+        self.assertIn("disk:", text)
+
+    def test_fly_mounts_a_volume_for_the_database(self):
+        text = (ROOT / "fly.toml").read_text(encoding="utf-8")
+        self.assertIn("/data/aurora.db", text)
+        self.assertIn("[[mounts]]", text)
 
     def test_the_guide_names_the_domain_and_tls_steps(self):
         text = (ROOT / "deploy" / "README.md").read_text(encoding="utf-8")
         for word in ("CNAME", "TLS", "healthz", "AURORA_BEHIND_PROXY"):
+            self.assertIn(word, text)
+
+    def test_the_render_steps_say_which_branch_and_that_free_data_resets(self):
+        text = (ROOT / "deploy" / "RENDER_STEPS.md").read_text(encoding="utf-8")
+        for word in ("aurora-v2", "aurora_v2/render.yaml", "/healthz",
+                     "پاک می‌شود", "Blueprint"):
             self.assertIn(word, text)

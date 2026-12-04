@@ -1,0 +1,20 @@
+# Render blueprint · STARTER plan with a persistent disk. Use this for real customers:
+# accounts, KYC records and the journal survive deploys, restarts and the nightly spin-down.
+services:
+  - type: web
+    name: aurora
+    runtime: docker
+    dockerfilePath: ./aurora_v2/Dockerfile
+    dockerContext: ./aurora_v2
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /healthz
+    envVars:
+      - key: AURORA_BEHIND_PROXY
+        value: "1"
+      - key: AURORA_DB
+        value: /data/aurora.db
+    disk:
+      name: aurora-data
+      mountPath: /data
+      sizeGB: 1
