@@ -1,0 +1,17 @@
+# Root blueprint, so Render's "New > Blueprint" finds it without a path argument.
+# Runtime is Docker on purpose: the Python runtime would run pip against a requirements.txt that
+# this project does not have, which is exactly how the first deploy failed.
+services:
+  - type: web
+    name: aurora
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: AURORA_BEHIND_PROXY
+        value: "1"
+      - key: AURORA_DB
+        value: /data/aurora.db

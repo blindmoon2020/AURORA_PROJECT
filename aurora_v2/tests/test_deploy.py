@@ -65,3 +65,39 @@ class DeploymentArtifactTests(unittest.TestCase):
         for word in ("aurora-v2", "aurora_v2/render.yaml", "/healthz",
                      "پاک می‌شود", "Blueprint"):
             self.assertIn(word, text)
+
+import unittest as _u  # noqa: E402
+
+
+@_u.skipUnless((ROOT.parent / "Dockerfile").exists(),
+               "root deploy files exist only in the published repository, not in aurora_v2/")
+class RootDeployPathTests(unittest.TestCase):
+    """The first Render deploy died on `pip install -r requirements.txt` at the repository root.
+
+    A host reads the root before any subdirectory, so both runtimes must work from there: Docker
+    through the root Dockerfile, Python through a root launcher with an empty requirements file.
+    """
+
+    ROOT = ROOT.parent
+
+    def test_the_root_has_a_dockerfile_so_the_service_is_not_mistaken_for_python(self):
+        text = (self.ROOT / "Dockerfile").read_text()
+        self.assertIn("aurora_v2/aurora", text)
+        self.assertIn("aurora.web.server", text)
+        self.assertIn("USER aurora", text)
+
+    def test_the_root_requirements_file_exists_and_stays_empty(self):
+        lines = [ln for ln in (self.ROOT / "requirements.txt").read_text().splitlines()
+                 if ln.strip() and not ln.strip().startswith("#")]
+        self.assertEqual(lines, [], "the core has no third-party runtime dependencies")
+
+    def test_the_root_blueprint_asks_for_docker_and_no_disk(self):
+        text = (self.ROOT / "render.yaml").read_text()
+        self.assertIn("runtime: docker", text)
+        self.assertNotIn("disk:", text)
+        self.assertIn("healthCheckPath: /healthz", text)
+
+    def test_the_root_launcher_points_at_the_real_package(self):
+        text = (self.ROOT / "main.py").read_text()
+        self.assertIn('"aurora_v2"', text)
+        self.assertIn("from aurora.web.server import main", text)
