@@ -332,6 +332,10 @@
  "aurora.web.login": {
   "render": "(locale: 'str' = 'fa') -> 'str'"
  },
+ "aurora.web.metrics": {
+  "Metrics": "class",
+  "timed": "class"
+ },
  "aurora.web.mobile": {
   "icon": "(size: 'int' = 192) -> 'str'",
   "install_page": "(locale: 'str' = 'fa') -> 'str'",
@@ -345,7 +349,16 @@
   "languages": "() -> 'Dict[str, Any]'",
   "proposal": "(payload: 'Dict[str, Any]') -> 'Dict[str, Any]'"
  },
+ "aurora.web.openapi": {
+  "document": "(version: 'str' = '1.0.0') -> 'Dict[str, Any]'",
+  "missing_routes": "(handled_paths: 'List[str]') -> 'List[str]'"
+ },
  "aurora.web.portal": {
   "render": "(locale: 'str' = 'fa') -> 'str'"
+ },
+ "aurora.web.server": {
+  "build_handler": "(auth, limiter, static_root: 'str' = '') -> 'type'",
+  "main": "() -> 'int'",
+  "make_server": "(host: 'str' = '127.0.0.1', port: 'int' = 8000, db_path: 'str' = 'aurora.db', limiter=None) -> 'Tuple[ThreadingHTTPServer, AuthStore]'"
  }
 }

@@ -38,7 +38,8 @@ SECURITY_HEADERS: Dict[str, str] = {
     "Cache-Control": "no-store",
 }
 
-PUBLIC_PATHS = {"/health", "/", "/login", "/api/questionnaire", "/api/login", "/api/register"}
+PUBLIC_PATHS = {"/health", "/", "/login", "/api/questionnaire", "/api/login",
+                "/api/register", "/openapi.json"}
 
 
 @dataclass
@@ -254,6 +255,15 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         sheet = bs.investable(assets, needs, float(payload.get("monthly_spend", 0)),
                               bool(payload.get("permission", False)))
         return _json(200, sheet.to_dict()).with_security()
+
+    if method == "GET" and path == "/openapi.json":
+        from aurora.web import openapi
+        return _json(200, openapi.document()).with_security()
+
+    if method == "GET" and path == "/metrics":
+        from aurora.web import metrics
+        return Response(200, metrics.METRICS.render(),
+                        {"Content-Type": "text/plain; version=0.0.4"}).with_security()
 
     if method == "GET" and path == "/api/model-cards":
         from aurora.web import endpoints
