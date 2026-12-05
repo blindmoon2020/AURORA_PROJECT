@@ -214,3 +214,24 @@ Every decision taken so far, with its reason and its revision, is consolidated i
 9 classes), free versus keyed data sources, the verdict on each third-party site, the
 LLM router policy, the security doctrine, the real cost model, the gates, and the four
 core contracts nothing is allowed to break.
+
+## ممیزی پنل هفت‌نفره (۵ دسامبر ۲۰۲۶)
+
+ویرایش ۱.۰ در `docs/PANEL_REVIEW_v1.md`: هفت نقش حرفه‌ای، ۱۸ قابلیت مقایسه‌شده با پلتفرم‌های مرجع،
+۱۵ ضعف ثبت‌شده با شاهد، و ۱۰ مرحله باقی‌مانده با گیت خروج.
+
+| مرحله | عنوان | وضعیت |
+| --- | --- | --- |
+| M1 | TOTP و رمزنگاری فیلدهای حساس | بعدی |
+| M2 | VaR تاریخی و سناریوهای بحران | صف |
+| M3 | گزارش PDF و کارمزد واقعی | صف |
+| M4 | اعتبارسنجی پرسشنامه (کرونباخ) | صف |
+| M5 | دسترس‌پذیری و اپ بومی | صف |
+| M6 | Postgres و میزبان پایدار | نیازمند تصمیم |
+| M7 | پایش و هشدار | صف |
+| M8 | اجرای واقعی سفارش | نیازمند دسترسی |
+| M9 | لبه اثبات‌شده | در جریان (شبانه) |
+| M10 | مجوز و امانت‌داری | بیرونی |
+
+سایت زنده دمو: https://aurora-d70y.onrender.com
+
