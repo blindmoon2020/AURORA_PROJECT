@@ -286,6 +286,25 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         store.disable_totp(user_id)
         return _json(200, {"enabled": False}).with_security()
 
+    if method == "POST" and path == "/api/risk":
+        from aurora.risk import report as risk_report
+        try:
+            payload = json.loads(body or "{}")
+        except json.JSONDecodeError:
+            return _json(400, {"error": "بدنه درخواست JSON معتبر نیست"}).with_security()
+        weights = payload.get("weights") or {}
+        if not isinstance(weights, dict) or not weights:
+            return _json(400, {"error": "وزن‌های سبد لازم است"}).with_security()
+        try:
+            weights = {str(k): float(v) for k, v in weights.items()}
+        except (TypeError, ValueError):
+            return _json(400, {"error": "وزن‌ها باید عدد باشند"}).with_security()
+        returns = payload.get("returns") or None
+        try:
+            return _json(200, risk_report.build(weights, returns)).with_security()
+        except ValueError as exc:
+            return _json(400, {"error": str(exc)}).with_security()
+
     if method == "POST" and path == "/api/balance-sheet":
         from aurora.advice import balance_sheet as bs
         try:
