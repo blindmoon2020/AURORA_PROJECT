@@ -1,0 +1,13 @@
+{
+  "client": "آقای آزمون",
+  "currency": "IRR",
+  "capital": 10000000000,
+  "date_fa": "۱۴ آذر ۱۴۰۵",
+  "allocations": [
+    {"symbol": "VT", "venue": "XNYS", "weight": 0.30},
+    {"symbol": "GLD", "venue": "XNYS", "weight": 0.15},
+    {"symbol": "AGG", "venue": "XNYS", "weight": 0.25},
+    {"symbol": "فولاد", "venue": "TSE-IR", "weight": 0.10},
+    {"symbol": "نقد", "venue": "FX", "weight": 0.20}
+  ]
+}

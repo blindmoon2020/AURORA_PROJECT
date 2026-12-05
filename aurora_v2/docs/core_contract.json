@@ -251,6 +251,16 @@
   "redact": "(text: str) -> str",
   "safe_export": "(rows: Sequence[Dict[str, str]], schema: Sequence[aurora.privacy.Field], allow: Sequence[str] = ('public', 'internal')) -> List[Dict[str, str]]"
  },
+ "aurora.reports.client_report": {
+  "find_chrome": "() -> 'Optional[str]'",
+  "render_html": "(client: 'str', currency: 'str', capital: 'float', allocations: 'List[Dict[str, object]]', risk: 'Optional[Dict[str, object]]' = None, date_fa: 'str' = '') -> 'str'",
+  "to_pdf": "(document: 'str', out_path: 'str') -> 'Dict[str, object]'"
+ },
+ "aurora.reports.venue_fees": {
+  "Venue": "class",
+  "allocation_cost": "(lines: 'List[Dict[str, object]]', total: 'float') -> 'Dict[str, object]'",
+  "table": "(notional: 'float' = 100000000.0) -> 'List[Dict[str, object]]'"
+ },
  "aurora.research.carry": {
   "as_of": "(points: 'Sequence[Tuple[str, float]]', date: 'str') -> 'Optional[float]'",
   "evaluate_carry": "(closes: 'Sequence[float]', dates: 'Sequence[str]', base_rates: 'Sequence[Tuple[str, float]]', quote_rates: 'Sequence[Tuple[str, float]]', cost_bps: 'float' = 4.0, split: 'float' = 0.7, trial_srs: 'Optional[Sequence[float]]' = None) -> 'Result'",

@@ -286,6 +286,28 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         store.disable_totp(user_id)
         return _json(200, {"enabled": False}).with_security()
 
+    if method == "POST" and path == "/api/report":
+        from aurora.reports import client_report
+        from aurora.risk import report as risk_report
+        try:
+            payload = json.loads(body or "{}")
+        except json.JSONDecodeError:
+            return _json(400, {"error": "بدنه درخواست JSON معتبر نیست"}).with_security()
+        allocations = payload.get("allocations")
+        if not isinstance(allocations, list) or not allocations:
+            return _json(400, {"error": "ردیف‌های تخصیص لازم است"}).with_security()
+        try:
+            capital = float(payload.get("capital", 0))
+        except (TypeError, ValueError):
+            return _json(400, {"error": "سرمایه باید عدد باشد"}).with_security()
+        weights = {str(a.get("symbol")): float(a.get("weight", 0)) for a in allocations}
+        risk = risk_report.build(weights) if weights else None
+        document = client_report.render_html(
+            str(payload.get("client", "مشتری")), str(payload.get("currency", "IRR")),
+            capital, allocations, risk, str(payload.get("date_fa", "")))
+        return Response(200, document,
+                        {"Content-Type": "text/html; charset=utf-8"}).with_security()
+
     if method == "POST" and path == "/api/risk":
         from aurora.risk import report as risk_report
         try:
