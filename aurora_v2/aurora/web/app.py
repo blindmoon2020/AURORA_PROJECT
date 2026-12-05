@@ -257,6 +257,35 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         return Response(200, render_journal(locale if locale in i18n.LOCALES else i18n.DEFAULT_LOCALE),
                         {"Content-Type": "text/html; charset=utf-8"}).with_security()
 
+    if method == "POST" and path in ("/api/mfa/enroll", "/api/mfa/confirm", "/api/mfa/disable"):
+        if auth is None:
+            return _json(401, {"error": "دسترسی نیاز به ورود دارد"}).with_security()
+        token = headers.get("authorization", "") or _cookie_token(headers)
+        if token.lower().startswith("bearer "):
+            token = token[7:]
+        try:
+            session = auth.authenticate(token)
+        except PermissionError:
+            return _json(401, {"error": "نشست نامعتبر یا منقضی است"}).with_security()
+        user_id = str(session.get("user_id") if isinstance(session, dict) else session)
+        try:
+            payload = json.loads(body or "{}")
+        except json.JSONDecodeError:
+            return _json(400, {"error": "بدنه درخواست JSON معتبر نیست"}).with_security()
+        # the session object may be the store itself (AuthStore) or a service holding one
+        store = auth if hasattr(auth, "enable_totp") else (
+            getattr(auth, "store", None) or getattr(auth, "_store", None))
+        if store is None or not hasattr(store, "enable_totp"):
+            return _json(501, {"error": "دومرحله‌ای در این نصب فعال نیست"}).with_security()
+        if path == "/api/mfa/enroll":
+            return _json(200, store.enable_totp(user_id)).with_security()
+        if path == "/api/mfa/confirm":
+            ok = store.confirm_totp(user_id, str(payload.get("code", "")))
+            return _json(200 if ok else 400,
+                         {"enabled": ok} if ok else {"error": "کد نادرست است"}).with_security()
+        store.disable_totp(user_id)
+        return _json(200, {"enabled": False}).with_security()
+
     if method == "POST" and path == "/api/balance-sheet":
         from aurora.advice import balance_sheet as bs
         try:

@@ -11,12 +11,14 @@ the SQL here is plain.
 """
 from __future__ import annotations
 
+import base64
 import secrets
 import time
 from typing import Any, Dict, List, Optional
 
 from aurora.data.db import Database
-from aurora.saas.auth import _session_hash as session_hash, hash_password, verify_password
+from aurora.saas.auth import (TOTP_DIGITS, TOTP_STEP_SECONDS, _session_hash as session_hash,
+                              hash_password, verify_password)
 
 SESSION_TTL_SECONDS = 12 * 60 * 60
 MIN_PASSWORD_LENGTH = 10
@@ -28,7 +30,9 @@ SCHEMA = (
         password_hash TEXT NOT NULL,
         created_ts INTEGER NOT NULL,
         locked_until INTEGER NOT NULL DEFAULT 0,
-        failed_attempts INTEGER NOT NULL DEFAULT 0
+        failed_attempts INTEGER NOT NULL DEFAULT 0,
+        totp_secret TEXT,
+        last_totp_step INTEGER NOT NULL DEFAULT -1
     )""",
     """CREATE TABLE IF NOT EXISTS sessions (
         token_hash TEXT PRIMARY KEY,
@@ -62,6 +66,81 @@ class AuthStore:
         self.ttl = ttl_seconds
         for statement in SCHEMA:
             db.execute(statement)
+        self._add_missing_columns()
+
+    def _add_missing_columns(self) -> None:
+        """SQLite has no ADD COLUMN IF NOT EXISTS; read the table and add only what is absent, so
+        an existing database keeps its rows and gains the second-factor columns."""
+        cols = {r["name"] for r in self.db.query("PRAGMA table_info(users)")}
+        for name, ddl in (("totp_secret", "ALTER TABLE users ADD COLUMN totp_secret TEXT"),
+                          ("last_totp_step",
+                           "ALTER TABLE users ADD COLUMN last_totp_step INTEGER NOT NULL DEFAULT -1")):
+            if name not in cols:
+                self.db.execute(ddl)
+
+    # --------------------------------------------------------------------- TOTP
+    @staticmethod
+    def _totp_at(secret_b32: str, at: float) -> str:
+        import base64 as _b64
+        import hashlib as _hashlib
+        import hmac as _hmac
+        import struct as _struct
+        key = _b64.b32decode(secret_b32)
+        counter = int(at // TOTP_STEP_SECONDS)
+        digest = _hmac.new(key, _struct.pack(">Q", counter), _hashlib.sha1).digest()
+        offset = digest[-1] & 0x0F
+        code = _struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
+        return str(code % (10 ** TOTP_DIGITS)).zfill(TOTP_DIGITS)
+
+    def _verify_step(self, secret_b32: str, code: str, last_step: int) -> Optional[int]:
+        """±1 window, and a window already spent cannot be spent again."""
+        import hmac as _hmac
+        now = self._clock()
+        for drift in (-1, 0, 1):
+            at = now + drift * TOTP_STEP_SECONDS
+            step = int(at // TOTP_STEP_SECONDS)
+            if step <= last_step:
+                continue
+            if _hmac.compare_digest(self._totp_at(secret_b32, at), str(code).strip()):
+                return step
+        return None
+
+    def totp_at(self, secret_b32: str, at: float) -> str:
+        return self._totp_at(secret_b32, at)
+
+    def enable_totp(self, user_id: str) -> Dict[str, str]:
+        """Returns the secret and an otpauth URI. Nothing is enforced until the first valid code,
+        so a client who scans wrongly is not locked out of their own account."""
+        user_id = str(user_id or "").strip().lower()
+        if not self.db.query("SELECT user_id FROM users WHERE user_id = ?", (user_id,)):
+            raise KeyError("کاربر یافت نشد")
+        secret = base64.b32encode(secrets.token_bytes(20)).decode("ascii")
+        self.db.execute("UPDATE users SET totp_secret = ?, last_totp_step = -1 WHERE user_id = ?",
+                        (secret, user_id))
+        uri = (f"otpauth://totp/AURORA:{user_id}?secret={secret}&issuer=AURORA"
+               f"&algorithm=SHA1&digits={TOTP_DIGITS}&period={TOTP_STEP_SECONDS}")
+        return {"secret": secret, "otpauth_uri": uri}
+
+    def confirm_totp(self, user_id: str, code: str) -> bool:
+        user_id = (user_id or "").strip().lower()
+        rows = self.db.query("SELECT totp_secret FROM users WHERE user_id = ?", (user_id,))
+        if not rows or not rows[0]["totp_secret"]:
+            raise KeyError("دومرحله‌ای برای این کاربر فعال نشده است")
+        step = self._verify_step(str(rows[0]["totp_secret"]), code, -1)
+        if step is None:
+            return False
+        self.db.execute("UPDATE users SET last_totp_step = ? WHERE user_id = ?", (step, user_id))
+        return True
+
+    def disable_totp(self, user_id: str) -> None:
+        self.db.execute(
+            "UPDATE users SET totp_secret = NULL, last_totp_step = -1 WHERE user_id = ?",
+            ((user_id or "").strip().lower(),))
+
+    def totp_enabled(self, user_id: str) -> bool:
+        rows = self.db.query("SELECT totp_secret FROM users WHERE user_id = ?",
+                             ((user_id or "").strip().lower(),))
+        return bool(rows and rows[0]["totp_secret"])
 
     # ------------------------------------------------------------------ accounts
     def register(self, user_id: str, password: str) -> None:
@@ -90,7 +169,8 @@ class AuthStore:
         user_id = (user_id or "").strip().lower()
         now = int(self._clock())
         rows = self.db.query(
-            "SELECT password_hash, locked_until, failed_attempts FROM users WHERE user_id = ?",
+            "SELECT password_hash, locked_until, failed_attempts, totp_secret, last_totp_step "
+            "FROM users WHERE user_id = ?",
             (user_id,),
         )
         if not rows:
@@ -108,6 +188,18 @@ class AuthStore:
                 (0 if lock_until else attempts, lock_until, user_id),
             )
             raise PermissionError("شناسه یا رمز نادرست است")
+        secret = row["totp_secret"]
+        if secret:
+            if not totp:
+                raise PermissionError("کد تأیید دومرحله‌ای لازم است")
+            step = self._verify_step(str(secret), totp, int(row["last_totp_step"]))
+            if step is None:
+                self.db.execute(
+                    "UPDATE users SET failed_attempts = failed_attempts + 1 WHERE user_id = ?",
+                    (user_id,))
+                raise PermissionError("کد دومرحله‌ای نادرست یا تکراری است")
+            self.db.execute("UPDATE users SET last_totp_step = ? WHERE user_id = ?",
+                            (step, user_id))
         self.db.execute(
             "UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE user_id = ?", (user_id,)
         )
