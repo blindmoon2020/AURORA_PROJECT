@@ -1,0 +1,139 @@
+{
+  "week": "2026-W50",
+  "status": "stable",
+  "symbols": [
+    {
+      "symbol": "SPY",
+      "observations": 500,
+      "features": {
+        "ret_1d": {
+          "psi": 0.0105,
+          "ks": 0.0451,
+          "ks_crit": 0.1458,
+          "state": "stable"
+        },
+        "vol_20d": {
+          "psi": 0.0487,
+          "ks": 0.081,
+          "ks_crit": 0.652,
+          "state": "stable"
+        },
+        "atr_pct": {
+          "psi": 0.0542,
+          "ks": 0.0488,
+          "ks_crit": 0.5455,
+          "state": "stable"
+        }
+      },
+      "state": "stable",
+      "psi_max": 0.0542
+    },
+    {
+      "symbol": "GLD",
+      "observations": 500,
+      "features": {
+        "ret_1d": {
+          "psi": 0.0457,
+          "ks": 0.0595,
+          "ks_crit": 0.1458,
+          "state": "stable"
+        },
+        "vol_20d": {
+          "psi": 1.5262,
+          "ks": 0.3037,
+          "ks_crit": 0.652,
+          "state": "stable"
+        },
+        "atr_pct": {
+          "psi": 1.6956,
+          "ks": 0.305,
+          "ks_crit": 0.5455,
+          "state": "stable"
+        }
+      },
+      "state": "stable",
+      "psi_max": 1.6956
+    },
+    {
+      "symbol": "TLT",
+      "observations": 500,
+      "features": {
+        "ret_1d": {
+          "psi": 0.0288,
+          "ks": 0.0487,
+          "ks_crit": 0.1458,
+          "state": "stable"
+        },
+        "vol_20d": {
+          "psi": 1.2412,
+          "ks": 0.2074,
+          "ks_crit": 0.652,
+          "state": "stable"
+        },
+        "atr_pct": {
+          "psi": 1.3212,
+          "ks": 0.2242,
+          "ks_crit": 0.5455,
+          "state": "stable"
+        }
+      },
+      "state": "stable",
+      "psi_max": 1.3212
+    },
+    {
+      "symbol": "EURUSD=X",
+      "observations": 516,
+      "features": {
+        "ret_1d": {
+          "psi": 0.0405,
+          "ks": 0.068,
+          "ks_crit": 0.1458,
+          "state": "stable"
+        },
+        "vol_20d": {
+          "psi": 1.4614,
+          "ks": 0.2862,
+          "ks_crit": 0.652,
+          "state": "stable"
+        },
+        "atr_pct": {
+          "psi": 0.5861,
+          "ks": 0.266,
+          "ks_crit": 0.5455,
+          "state": "stable"
+        }
+      },
+      "state": "stable",
+      "psi_max": 1.4614
+    },
+    {
+      "symbol": "BTC-USD",
+      "observations": 731,
+      "features": {
+        "ret_1d": {
+          "psi": 0.009,
+          "ks": 0.034,
+          "ks_crit": 0.1458,
+          "state": "stable"
+        },
+        "vol_20d": {
+          "psi": 0.0622,
+          "ks": 0.048,
+          "ks_crit": 0.652,
+          "state": "stable"
+        },
+        "atr_pct": {
+          "psi": 0.1107,
+          "ks": 0.088,
+          "ks_crit": 0.5455,
+          "state": "stable"
+        }
+      },
+      "state": "stable",
+      "psi_max": 0.1107
+    }
+  ],
+  "gaps": [],
+  "alerts": [],
+  "baseline_created": false
+}
