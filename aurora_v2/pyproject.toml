@@ -22,4 +22,11 @@ packages = [
     "aurora.execution",
     "aurora.journal",
     "aurora.backtest",
+    "aurora.institutional",
+    "aurora.institutional.risk",
+    "aurora.institutional.security",
+    "aurora.institutional.governance",
+    "aurora.institutional.operations",
+    "aurora.institutional.markets",
+    "aurora.institutional.experimental",
 ]
