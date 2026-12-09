@@ -29,4 +29,5 @@ packages = [
     "aurora.institutional.operations",
     "aurora.institutional.markets",
     "aurora.institutional.experimental",
+    "aurora.jurisdiction",
 ]
