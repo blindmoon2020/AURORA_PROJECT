@@ -135,7 +135,7 @@ with its reason.
 | Gate | Pass condition | Status |
 | --- | --- | --- |
 | V0 measurement | realistic costs, risk limits, decision log, CI | passed |
-| V1 edge | OOS PF ≥ 1.3 · ≥300 trades · ≥20 symbols · ≥10 years · DSR ≥ 0.95 · PBO ≤ 0.10 · MinBTL satisfied | 0 of 7 |
+| V1 edge | OOS PF ≥ 1.3 · ≥300 trades · ≥20 symbols · ≥10 years · DSR ≥ 0.95 · PBO ≤ 0.10 · MinBTL satisfied | no study approved — per-study numbers in [docs/V1_GATE.md](docs/V1_GATE.md) |
 | V2 execution | 90 days or 200 paper trades; measured slippage within 50% of the model; journal reconciled with statements | blocked on broker |
 | V3 small capital | V1 + V2; ≤ 2,000 USD; 0.25% risk; 10% kill switch | not started |
 | V4 scale | live PF ≥ 1.2 over 200 trades, stable TCA | not started |

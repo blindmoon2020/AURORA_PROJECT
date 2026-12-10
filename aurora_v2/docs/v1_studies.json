@@ -1,0 +1,57 @@
+[
+ {
+  "key": "ema_cross_eurusd_daily",
+  "hypothesis": "کراس میانگین متحرک روی EURUSD روزانه، انتخاب پارامتر فقط روی گذشته",
+  "source": "docs/RESEARCH_DAILY.md (جدول نتایج README، ویرایش ۲.۱)",
+  "symbols": 1,
+  "years": 10.0,
+  "oos_trades": 25,
+  "oos_profit_factor": 0.42,
+  "deflated_sharpe": 0.0,
+  "pbo": 0.5,
+  "trials": 81,
+  "note": "کامل‌ترین مطالعه ثبت‌شده؛ همان که در README «رد شده» اعلام شده است."
+ },
+ {
+  "key": "tsmom_global_39",
+  "hypothesis": "مومنتوم زمانی ۱۲ ماهه روی ۳۹ بازار جهانی، قاعده ثابت و بدون جست‌وجوی پارامتر",
+  "source": "docs/V1_GLOBAL.md (ویرایش ۱.۰، ۲۰۲۶-۱۱-۱۳)",
+  "symbols": 39,
+  "years": 19.9,
+  "deflated_sharpe": 0.033,
+  "trials": 1,
+  "note": "تعداد معامله خارج‌نمونه، نسبت سود و PBO در گزارش ثبت نشده‌اند."
+ },
+ {
+  "key": "tsmom_15",
+  "hypothesis": "همان قاعده مومنتوم روی ۱۵ نماد در پنج کلاس دارایی",
+  "source": "docs/V1_MOMENTUM.md (ویرایش ۱.۰)",
+  "symbols": 15,
+  "years": 19.8,
+  "deflated_sharpe": 0.299,
+  "trials": 15,
+  "note": "نسبت سود، تعداد معامله خارج‌نمونه و PBO ثبت نشده‌اند."
+ },
+ {
+  "key": "value_trend_98",
+  "hypothesis": "ترکیب ارزش و روند روی ۹۸ سهم با بازتوزین ماهانه و ۱۴ دوره بیرون‌نمونه",
+  "source": "docs/V2_WALKFORWARD.md و docs/V2_PBO.md (ویرایش ۱.۰، ۲۰۲۶-۱۱-۱۳)",
+  "symbols": 98,
+  "years": 17.3,
+  "pbo": 0.16,
+  "trials": 33,
+  "note": "شارپ بیرون‌نمونه ۱.۲۱ ثبت شده اما نسبت سود، تعداد معامله و شارپ تعدیل‌شده ثبت نشده‌اند."
+ },
+ {
+  "key": "tsmom_multisymbol_24",
+  "hypothesis": "مومنتوم زمانی ۱۲ ماهه با بازتوزین ماهانه روی ۲۴ نماد، قاعده ثابت",
+  "source": "docs/V1_MULTISYMBOL.md (تولیدشده با scripts/v1_multisymbol.py)",
+  "symbols": 24,
+  "years": 20.0,
+  "oos_trades": 88,
+  "oos_profit_factor": 2.296,
+  "deflated_sharpe": 0.969,
+  "trials": 1,
+  "note": "PBO اندازه‌گیری نشده: قاعده ثابت است و شبکه‌ای جست‌وجو نشده."
+ }
+]
