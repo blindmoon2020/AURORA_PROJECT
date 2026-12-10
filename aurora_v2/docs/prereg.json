@@ -55,5 +55,76 @@
   "author": "AURORA research",
   "revision": "1.0",
   "digest": "4575bc7b61cccc02"
+ },
+ {
+  "key": "tsmom_weekly_grid_39",
+  "hypothesis": "مومنتوم زمانی روی ۳۹ نماینده نقدشونده در شش کلاس دارایی، بازتوزین هفتگی: افق ۱/۳/۶/۱۲ ماه، انتخاب افق فقط با شارپ درون‌نمونه، سنجش بیرون‌نمونه و PBO روی همان شبکه",
+  "universe": [
+   "SPY",
+   "QQQ",
+   "IWM",
+   "EFA",
+   "EEM",
+   "EWJ",
+   "EWU",
+   "EWZ",
+   "EWG",
+   "EWA",
+   "EWY",
+   "EWH",
+   "FXI",
+   "XLF",
+   "XLK",
+   "XLV",
+   "XLY",
+   "XLP",
+   "XLI",
+   "XLB",
+   "IYR",
+   "TLT",
+   "IEF",
+   "LQD",
+   "HYG",
+   "TIP",
+   "EMB",
+   "JNK",
+   "GLD",
+   "SLV",
+   "DBC",
+   "USO",
+   "GDX",
+   "XME",
+   "XLE",
+   "XLU",
+   "VNQ",
+   "UUP",
+   "BTC-USD"
+  ],
+  "timeframe": "1d",
+  "grid": {
+   "lookback": [
+    21,
+    63,
+    126,
+    252
+   ],
+   "step": [
+    5
+   ],
+   "skip": [
+    21
+   ]
+  },
+  "split": "۶۰٪ درون‌نمونه / ۴۰٪ بیرون‌نمونه؛ افق برنده فقط با شارپ درون‌نمونه انتخاب می‌شود",
+  "funding_rule": {
+   "min_trades": 300,
+   "min_pf": 1.3,
+   "min_dsr": 0.95,
+   "max_pbo": 0.1
+  },
+  "created_ts": 1796881200,
+  "author": "AURORA research",
+  "revision": "1.0",
+  "digest": "6b6afc59487f2643"
  }
 ]

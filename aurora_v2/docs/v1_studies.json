@@ -53,5 +53,18 @@
   "deflated_sharpe": 0.969,
   "trials": 1,
   "note": "PBO اندازه‌گیری نشده: قاعده ثابت است و شبکه‌ای جست‌وجو نشده."
+ },
+ {
+  "key": "tsmom_weekly_grid_39",
+  "hypothesis": "مومنتوم زمانی روی ۳۹ نماینده نقدشونده در شش کلاس دارایی، بازتوزین هفتگی: افق ۱/۳/۶/۱۲ ماه، انتخاب افق فقط با شارپ درون‌نمونه، سنجش بیرون‌نمونه و PBO روی همان شبکه",
+  "source": "docs/V1_WEEKLY_GRID.md (تولیدشده با scripts/v1_weekly_grid.py)",
+  "symbols": 39,
+  "years": 20.0,
+  "oos_trades": 1038,
+  "oos_profit_factor": 1.685,
+  "deflated_sharpe": 0.85,
+  "pbo": 0.7,
+  "trials": 4,
+  "note": "افق برنده lookback_63؛ شبکه پیش از اجرا قفل شده بود (prereg 6b6afc59487f2643)."
  }
 ]

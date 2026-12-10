@@ -36,5 +36,6 @@ Thumbs.db
 *.csv
 !tests/fixtures/*.csv
 !datasets/*.csv
+!aurora_v2/datasets/*.csv
 !results/*.csv
 data_cache/
