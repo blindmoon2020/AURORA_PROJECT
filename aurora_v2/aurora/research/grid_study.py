@@ -19,7 +19,7 @@ import csv
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from ..stats import min_backtest_length_years, sharpe
 from ..strategies.verdict import funding_verdict
@@ -78,7 +78,7 @@ class GridStudy:
     oos_sharpe: float
     max_drawdown_pct: float
     dsr: float
-    pbo: float
+    pbo: Optional[float]
     pbo_combinations: int
     trials: int
     min_btl_years: float
@@ -124,13 +124,13 @@ def load_dataset(path: str | Path = DATASET) -> Tuple[List[date], Dict[str, Dict
 
 
 def run_config(grid: Sequence[date], closes: Dict[str, Dict[date, float]],
-               config: Config) -> ConfigRun:
+               config: Config, split: float = SPLIT) -> ConfigRun:
     results = [multisymbol.simulate_symbol(sym, multisymbol.forward_fill(grid, table),
                                            step=config.step, lookback=config.lookback,
                                            skip=config.skip)
                for sym, table in closes.items()]
     daily = multisymbol.portfolio_daily(results)
-    oos_start = int(len(grid) * SPLIT)
+    oos_start = int(len(grid) * split)
     trades = multisymbol.trades_after(results, oos_start)
     return ConfigRun(
         config=config,
@@ -143,12 +143,12 @@ def run_config(grid: Sequence[date], closes: Dict[str, Dict[date, float]],
 
 
 def study(grid: Sequence[date], closes: Dict[str, Dict[date, float]],
-          lookbacks: Sequence[int] = GRID) -> GridStudy:
+          lookbacks: Sequence[int] = GRID, split: float = SPLIT) -> GridStudy:
     """Run every declared horizon, pick the in-sample winner, measure it out-of-sample."""
     closes = {symbol: closes[symbol] for symbol in UNIVERSE if symbol in closes}
-    runs = [run_config(grid, closes, Config(lookback=lb)) for lb in lookbacks]
+    runs = [run_config(grid, closes, Config(lookback=lb), split=split) for lb in lookbacks]
     winner = max(runs, key=lambda r: r.is_sharpe)
-    oos_start = int(len(grid) * SPLIT)
+    oos_start = int(len(grid) * split)
     portfolio = winner.daily[oos_start:]
 
     curve, peak, worst = [1.0], 1.0, 0.0
@@ -159,7 +159,7 @@ def study(grid: Sequence[date], closes: Dict[str, Dict[date, float]],
 
     trial_sharpes = [r.oos_sharpe for r in runs]
     verdict = funding_verdict(portfolio, trial_sharpes, periods_per_year=PERIODS_PER_YEAR)
-    pbo = cscv_pbo([r.daily for r in runs])
+    pbo = cscv_pbo([r.daily for r in runs]) if len(runs) > 1 else None
 
     return GridStudy(
         symbols_used=len(closes),
@@ -171,8 +171,8 @@ def study(grid: Sequence[date], closes: Dict[str, Dict[date, float]],
         oos_sharpe=winner.oos_sharpe,
         max_drawdown_pct=round(100.0 * worst, 1),
         dsr=round(verdict.dsr, 3),
-        pbo=round(pbo["pbo"], 3),
-        pbo_combinations=int(pbo["combinations"]),
+        pbo=round(pbo["pbo"], 3) if pbo else None,
+        pbo_combinations=int(pbo["combinations"]) if pbo else 0,
         trials=len(runs),
         min_btl_years=round(min_backtest_length_years(len(runs), 1.0), 2),
         runs=runs,

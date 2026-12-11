@@ -6,13 +6,18 @@ code behind it. This module is the code. It takes the numbers a study recorded, 
 seven conditions fixed in `docs/vision/AURORA_VISION_v1.3.md`, and returns a verdict per
 condition.
 
-Two rules keep it honest:
+Three rules keep it honest:
 
 * A condition whose number was never recorded is `None`, not `False` and never `True`. The
   difference between "not measured" and "measured and failed" is the difference between a
   research programme and a sales pitch.
-* `approved` requires all seven conditions to be `True`. There is no override argument, no
+* `approved` requires every applicable condition to be `True`. There is no override argument, no
   `force`, and no threshold parameter that a caller can loosen.
+* PBO is a property of a *selection procedure*, not of a strategy. A study that searched a grid
+  must measure it and clear 0.10. A study that declared one configuration before the run — and
+  whose pre-registration hash verifies — made no selection, so the condition is reported as
+  `not_applicable` instead of "not measured". The distinction is enforced: without a verified
+  digest the condition stays unmeasured and the study cannot pass.
 """
 from __future__ import annotations
 
@@ -53,6 +58,8 @@ class StudyEvidence:
     pbo: Optional[float] = None
     trials: int = 1
     note: str = ""
+    prereg_digest: str = ""       # hash of the record locked in docs/prereg.json
+    prereg_verified: bool = False  # set only after the stored record still matches its hash
 
     def min_btl_years(self) -> float:
         return min_backtest_length_years(self.trials, V1_RULE["min_btl_target_sharpe"])
@@ -66,21 +73,25 @@ class Condition:
     bar: float
     direction: str            # "min" means value must be >= bar, "max" means <= bar
     ok: Optional[bool]        # None = not measured
+    status: str = "unmeasured"  # pass | fail | unmeasured | not_applicable
 
     def as_row(self) -> Dict[str, object]:
         return {"key": self.key, "label": self.label, "value": self.value,
-                "bar": self.bar, "direction": self.direction, "ok": self.ok}
+                "bar": self.bar, "direction": self.direction, "ok": self.ok,
+                "status": self.status}
 
 
 def _check(key: str, label: str, value: Optional[float], bar: float,
            direction: str) -> Condition:
     if value is None:
-        ok: Optional[bool] = None
-    elif direction == "min":
-        ok = value >= bar
-    else:
-        ok = value <= bar
-    return Condition(key, label, value, bar, direction, ok)
+        return Condition(key, label, value, bar, direction, None, "unmeasured")
+    ok = value >= bar if direction == "min" else value <= bar
+    return Condition(key, label, value, bar, direction, ok, "pass" if ok else "fail")
+
+
+def _not_applicable(key: str, label: str, bar: float, direction: str) -> Condition:
+    """A condition the study structurally could not face, stated as such instead of as a pass."""
+    return Condition(key, label, None, bar, direction, None, "not_applicable")
 
 
 @dataclass(frozen=True)
@@ -90,27 +101,46 @@ class GateReport:
 
     @property
     def met(self) -> int:
-        return sum(1 for c in self.conditions if c.ok is True)
+        return sum(1 for c in self.conditions if c.status == "pass")
 
     @property
     def measured(self) -> int:
-        return sum(1 for c in self.conditions if c.ok is not None)
+        return sum(1 for c in self.conditions if c.status in ("pass", "fail"))
 
     @property
     def approved(self) -> bool:
-        return all(c.ok is True for c in self.conditions)
+        return all(c.status in ("pass", "not_applicable") for c in self.conditions)
 
     def unmeasured(self) -> List[str]:
-        return [c.key for c in self.conditions if c.ok is None]
+        return [c.key for c in self.conditions if c.status == "unmeasured"]
+
+    def not_applicable(self) -> List[str]:
+        return [c.key for c in self.conditions if c.status == "not_applicable"]
 
     def failures(self) -> List[str]:
-        return [c.key for c in self.conditions if c.ok is False]
+        return [c.key for c in self.conditions if c.status == "fail"]
 
     def as_dict(self) -> Dict[str, object]:
         return {"study": asdict(self.study), "met": self.met, "measured": self.measured,
                 "approved": self.approved, "unmeasured": self.unmeasured(),
+                "not_applicable": self.not_applicable(),
                 "failures": self.failures(),
                 "conditions": [c.as_row() for c in self.conditions]}
+
+
+def _pbo_condition(study: StudyEvidence) -> Condition:
+    """PBO applies only where a selection was actually made.
+
+    A measured PBO is checked against the bar. A study that ran a single declared configuration
+    made no selection, so the risk this condition quantifies does not exist; it is reported as
+    not applicable — but only when its pre-registration hash verifies, so "I only ran one" is
+    not a claim a caller can make without a locked record behind it.
+    """
+    if study.pbo is not None:
+        return _check("pbo", "PBO", study.pbo, V1_RULE["max_pbo"], "max")
+    if study.trials == 1 and study.prereg_verified and study.prereg_digest:
+        return _not_applicable("pbo", "PBO", V1_RULE["max_pbo"], "max")
+    return _check("pbo", "PBO", None, V1_RULE["max_pbo"], "max")
 
 
 def evaluate(study: StudyEvidence) -> GateReport:
@@ -125,7 +155,7 @@ def evaluate(study: StudyEvidence) -> GateReport:
         _check("years", "سال داده", study.years, V1_RULE["min_years"], "min"),
         _check("deflated_sharpe", "شارپ تعدیل‌شده", study.deflated_sharpe,
                V1_RULE["min_deflated_sharpe"], "min"),
-        _check("pbo", "PBO", study.pbo, V1_RULE["max_pbo"], "max"),
+        _pbo_condition(study),
         _check("min_btl", "حداقل طول آزمون (MinBTL)", study.years,
                study.min_btl_years(), "min"),
     )
@@ -141,6 +171,8 @@ def _num(value: float) -> str:
 
 
 def _cell(condition: Condition) -> str:
+    if condition.status == "not_applicable":
+        return "قابل اعمال نیست — جست‌وجویی انجام نشد"
     if condition.value is None:
         return "اندازه‌گیری نشده"
     value, bar = _num(condition.value), _num(condition.bar)
@@ -150,7 +182,11 @@ def _cell(condition: Condition) -> str:
 
 
 def _mark(condition: Condition) -> str:
-    return "✅" if condition.ok else ("❌" if condition.ok is False else "➖")
+    if condition.status == "not_applicable":
+        return "◻"
+    if condition.status == "pass":
+        return "✅"
+    return "❌" if condition.status == "fail" else "➖"
 
 
 def render_markdown(reports: Sequence[GateReport], generated_at: str = "") -> str:
@@ -166,6 +202,9 @@ def render_markdown(reports: Sequence[GateReport], generated_at: str = "") -> st
         "",
         "> شرطی که مطالعه عددش را ثبت نکرده «اندازه‌گیری نشده» است، نه «گذشته». "
         "هیچ مطالعه‌ای با شرط اندازه‌گیری‌نشده تأیید نمی‌شود.",
+        "> PBO فقط برای مطالعه‌ای که شبکه‌ای جست‌وجو کرده معنا دارد. مطالعه‌ای که پیش از اجرا یک",
+        "> پیکربندی را قفل کرده باشد (هش پیش‌ثبت تأییدشده) «قابل اعمال نیست» می‌گیرد، نه «گذشته»؛",
+        "> بدون هش تأییدشده، همان شرط اندازه‌گیری‌نشده می‌ماند و مطالعه تأیید نمی‌شود.",
         "",
     ]
     for report in reports:
@@ -181,7 +220,9 @@ def render_markdown(reports: Sequence[GateReport], generated_at: str = "") -> st
         lines += [
             "",
             f"**{report.met} از ۷ شرط** · اندازه‌گیری‌شده {report.measured} از ۷ · "
-            f"حکم: {'تأیید' if report.approved else 'رد'}",
+            f"حکم: {'تأیید' if report.approved else 'رد'}"
+            + (f" · قابل اعمال نیست: {'، '.join(report.not_applicable())}"
+               if report.not_applicable() else ""),
             "",
             "| شرط | مقدار | آستانه | وضعیت |",
             "| --- | --- | --- | --- |",

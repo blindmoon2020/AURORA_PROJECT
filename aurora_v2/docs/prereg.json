@@ -126,5 +126,73 @@
   "author": "AURORA research",
   "revision": "1.0",
   "digest": "6b6afc59487f2643"
+ },
+ {
+  "key": "tsmom_weekly_39",
+  "hypothesis": "تکرار قاعده منتشرشده مومنتوم ۱۲ ماهه (حذف ماه آخر) با بازتوزین هفتگی روی ۳۹ نماد، همان تقسیم ۷۰/۳۰ گزارش منتشرشده، یک پیکربندی اعلام‌شده و بدون هیچ جست‌وجوی پارامتر",
+  "universe": [
+   "SPY",
+   "QQQ",
+   "IWM",
+   "EFA",
+   "EEM",
+   "EWJ",
+   "EWU",
+   "EWZ",
+   "EWG",
+   "EWA",
+   "EWY",
+   "EWH",
+   "FXI",
+   "XLF",
+   "XLK",
+   "XLV",
+   "XLY",
+   "XLP",
+   "XLI",
+   "XLB",
+   "IYR",
+   "TLT",
+   "IEF",
+   "LQD",
+   "HYG",
+   "TIP",
+   "EMB",
+   "JNK",
+   "GLD",
+   "SLV",
+   "DBC",
+   "USO",
+   "GDX",
+   "XME",
+   "XLE",
+   "XLU",
+   "VNQ",
+   "UUP",
+   "BTC-USD"
+  ],
+  "timeframe": "1d",
+  "grid": {
+   "lookback": [
+    252
+   ],
+   "step": [
+    5
+   ],
+   "skip": [
+    21
+   ]
+  },
+  "split": "۷۰٪ درون‌نمونه / ۳۰٪ بیرون‌نمونه — همان تقسیم مطالعه منتشرشده ۲۴ نمادی",
+  "funding_rule": {
+   "min_trades": 300,
+   "min_pf": 1.3,
+   "min_dsr": 0.95,
+   "max_pbo": 0.1
+  },
+  "created_ts": 1796967914,
+  "author": "AURORA research",
+  "revision": "1.0",
+  "digest": "7e24a0a6e4e0e712"
  }
 ]

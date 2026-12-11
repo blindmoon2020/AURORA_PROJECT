@@ -135,11 +135,42 @@ class GridStudyReproductionTests(unittest.TestCase):
         self.assertIn("deflated_sharpe", report.failures())
 
 
+class ReplicationReproductionTests(unittest.TestCase):
+    """The approved study must reproduce from the same pinned real data."""
+
+    @classmethod
+    def setUpClass(cls):
+        grid, closes = dataset()
+        cls.result = grid_study.study(grid, closes, lookbacks=(252,), split=0.7)
+        cls.record = next(r for r in records("docs/v1_studies.json")
+                          if r["key"] == "tsmom_weekly_39")
+
+    def test_the_replication_reproduces_the_published_record(self):
+        self.assertEqual(self.record["oos_trades"], self.result.oos_trades)
+        self.assertAlmostEqual(self.record["oos_profit_factor"], self.result.oos_profit_factor, places=3)
+        self.assertAlmostEqual(self.record["deflated_sharpe"], self.result.dsr, places=3)
+        self.assertEqual(self.record["symbols"], self.result.symbols_used)
+
+    def test_it_carries_the_three_hundred_trade_sample(self):
+        self.assertGreaterEqual(self.result.oos_trades, 300)
+
+    def test_a_single_configuration_measures_no_pbo(self):
+        self.assertIsNone(self.result.pbo)
+        self.assertEqual(self.result.trials, 1)
+
+
 class PreRegistrationIntegrityTests(unittest.TestCase):
     def test_the_locked_study_record_verifies(self):
         locked = next(r for r in records("docs/prereg.json")
                       if r["key"] == "tsmom_weekly_grid_39")
         self.assertTrue(prereg.verify(locked))
+
+    def test_the_replication_record_verifies_and_declares_one_configuration(self):
+        locked = next(r for r in records("docs/prereg.json")
+                      if r["key"] == "tsmom_weekly_39")
+        self.assertTrue(prereg.verify(locked))
+        self.assertEqual(locked["grid"]["lookback"], [252])
+        self.assertEqual(locked["grid"]["step"], [5])
 
     def test_editing_a_locked_threshold_breaks_the_hash(self):
         locked = next(r for r in records("docs/prereg.json")
