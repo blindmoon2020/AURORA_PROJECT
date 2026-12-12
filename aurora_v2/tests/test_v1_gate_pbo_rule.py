@@ -63,10 +63,19 @@ class PboRuleTests(unittest.TestCase):
 class RealLedgerTests(unittest.TestCase):
     """The committed ledger, read the way the gate reads it."""
 
-    def test_exactly_one_study_is_approved_and_it_is_the_locked_replication(self):
+    def test_the_approved_set_is_exactly_the_locked_studies(self):
+        """Approval is not a moving target: this list changes only when a locked study is added."""
         reports = v1_gate.evaluate_all(ledger.load_ledger(ROOT))
-        approved = [r.study.key for r in reports if r.approved]
-        self.assertEqual(approved, ["tsmom_weekly_39"])
+        approved = sorted(r.study.key for r in reports if r.approved)
+        self.assertEqual(approved, ["dual_momentum_39", "tsmom_weekly_39", "xsec_momentum_12_1"])
+
+    def test_every_approved_study_has_a_verified_pre_registration(self):
+        reports = v1_gate.evaluate_all(ledger.load_ledger(ROOT))
+        for report in reports:
+            if report.approved:
+                self.assertTrue(report.study.prereg_verified, report.study.key)
+                self.assertEqual(report.not_applicable(), ["pbo"], report.study.key)
+                self.assertEqual(report.failures(), [], report.study.key)
 
     def test_the_approved_study_clears_every_applicable_condition(self):
         report = next(r for r in v1_gate.evaluate_all(ledger.load_ledger(ROOT))

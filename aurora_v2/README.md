@@ -10,7 +10,7 @@ that pays the costs, and a decision record for every signal.
 | | |
 | --- | --- |
 | Gate V0 (measurement) | **passed** — 64 tests, CI green, real-data reports |
-| Gate V1 (proven edge) | **0 of 7 conditions** — no strategy in this repo has an edge |
+| Gate V1 (proven edge) | **3 of 11 studies** clear all seven conditions — **none survives the programme-level charge**, so still no capital |
 | Live capital at risk | **zero** |
 | What it is worth today | a research platform and a measurement harness, not a money machine |
 
@@ -135,8 +135,8 @@ with its reason.
 | Gate | Pass condition | Status |
 | --- | --- | --- |
 | V0 measurement | realistic costs, risk limits, decision log, CI | passed |
-| V1 edge | OOS PF ≥ 1.3 · ≥300 trades · ≥20 symbols · ≥10 years · DSR ≥ 0.95 · PBO ≤ 0.10 · MinBTL satisfied | no study approved — per-study numbers in [docs/V1_GATE.md](docs/V1_GATE.md) |
-| V2 execution | 90 days or 200 paper trades; measured slippage within 50% of the model; journal reconciled with statements | blocked on broker |
+| V1 edge | OOS PF ≥ 1.3 · ≥300 trades · ≥20 symbols · ≥10 years · DSR ≥ 0.95 · PBO ≤ 0.10 · MinBTL satisfied | 3 of 11 approved per study; 0 approved once the programme is charged — [docs/V1_GATE.md](docs/V1_GATE.md) · [docs/V1_PROGRAMME.md](docs/V1_PROGRAMME.md) |
+| V2 execution | 90 days or 200 paper trades; measured slippage within 50% of the model; journal reconciled with statements | gate built and tested; **0 of 3 measured** — no paper session recorded yet ([docs/V2_GATE.md](docs/V2_GATE.md)) |
 | V3 small capital | V1 + V2; ≤ 2,000 USD; 0.25% risk; 10% kill switch | not started |
 | V4 scale | live PF ≥ 1.2 over 200 trades, stable TCA | not started |
 

@@ -194,5 +194,292 @@
   "author": "AURORA research",
   "revision": "1.0",
   "digest": "7e24a0a6e4e0e712"
+ },
+ {
+  "key": "xsec_momentum_12_1",
+  "hypothesis": "مومنتوم مقطعی ۱۲ منهای ۱ ماه (Jegadeesh & Titman 1993): هر هفته جهان ۳۹ نمادی رتبه‌بندی می‌شود، نیمه قوی‌تر با وزن برابر نگه داشته می‌شود و بقیه نقد است؛ یک پیکربندی اعلام‌شده، بدون جست‌وجوی پارامتر",
+  "universe": [
+   "SPY",
+   "QQQ",
+   "IWM",
+   "EFA",
+   "EEM",
+   "EWJ",
+   "EWU",
+   "EWZ",
+   "EWG",
+   "EWA",
+   "EWY",
+   "EWH",
+   "FXI",
+   "XLF",
+   "XLK",
+   "XLV",
+   "XLY",
+   "XLP",
+   "XLI",
+   "XLB",
+   "IYR",
+   "TLT",
+   "IEF",
+   "LQD",
+   "HYG",
+   "TIP",
+   "EMB",
+   "JNK",
+   "GLD",
+   "SLV",
+   "DBC",
+   "USO",
+   "GDX",
+   "XME",
+   "XLE",
+   "XLU",
+   "VNQ",
+   "UUP",
+   "BTC-USD"
+  ],
+  "timeframe": "1d",
+  "grid": {
+   "lookback": [
+    252
+   ],
+   "step": [
+    5
+   ],
+   "skip": [
+    21
+   ],
+   "top_fraction": [
+    0.5
+   ]
+  },
+  "split": "۷۰٪ درون‌نمونه / ۳۰٪ بیرون‌نمونه",
+  "funding_rule": {
+   "min_trades": 300,
+   "min_pf": 1.3,
+   "min_dsr": 0.95,
+   "max_pbo": 0.1
+  },
+  "created_ts": 1797050714,
+  "author": "AURORA research",
+  "revision": "1.0",
+  "digest": "fd548b7dab0628f9"
+ },
+ {
+  "key": "high_52_week",
+  "hypothesis": "نزدیکی به سقف ۵۲ هفته (George & Hwang 2004): هر هفته جهان ۳۹ نمادی بر نسبت قیمت به بالاترین سقف ۵۲ هفته رتبه‌بندی می‌شود، نیمه بالاتر با وزن برابر نگه داشته می‌شود؛ یک پیکربندی اعلام‌شده، بدون جست‌وجو",
+  "universe": [
+   "SPY",
+   "QQQ",
+   "IWM",
+   "EFA",
+   "EEM",
+   "EWJ",
+   "EWU",
+   "EWZ",
+   "EWG",
+   "EWA",
+   "EWY",
+   "EWH",
+   "FXI",
+   "XLF",
+   "XLK",
+   "XLV",
+   "XLY",
+   "XLP",
+   "XLI",
+   "XLB",
+   "IYR",
+   "TLT",
+   "IEF",
+   "LQD",
+   "HYG",
+   "TIP",
+   "EMB",
+   "JNK",
+   "GLD",
+   "SLV",
+   "DBC",
+   "USO",
+   "GDX",
+   "XME",
+   "XLE",
+   "XLU",
+   "VNQ",
+   "UUP",
+   "BTC-USD"
+  ],
+  "timeframe": "1d",
+  "grid": {
+   "lookback": [
+    252
+   ],
+   "step": [
+    5
+   ],
+   "skip": [
+    21
+   ],
+   "top_fraction": [
+    0.5
+   ]
+  },
+  "split": "۷۰٪ درون‌نمونه / ۳۰٪ بیرون‌نمونه",
+  "funding_rule": {
+   "min_trades": 300,
+   "min_pf": 1.3,
+   "min_dsr": 0.95,
+   "max_pbo": 0.1
+  },
+  "created_ts": 1797050714,
+  "author": "AURORA research",
+  "revision": "1.0",
+  "digest": "95e8359a20a1eb91"
+ },
+ {
+  "key": "dual_momentum_39",
+  "hypothesis": "مومنتوم دوگانه (Antonacci 2014): هر هفته جهان ۳۹ نمادی بر بازده ۱۲ منهای ۱ ماه رتبه‌بندی می‌شود، نیمه قوی‌تر فقط اگر بازده مطلقش مثبت باشد نگه داشته می‌شود؛ یک پیکربندی اعلام‌شده، بدون جست‌وجو",
+  "universe": [
+   "SPY",
+   "QQQ",
+   "IWM",
+   "EFA",
+   "EEM",
+   "EWJ",
+   "EWU",
+   "EWZ",
+   "EWG",
+   "EWA",
+   "EWY",
+   "EWH",
+   "FXI",
+   "XLF",
+   "XLK",
+   "XLV",
+   "XLY",
+   "XLP",
+   "XLI",
+   "XLB",
+   "IYR",
+   "TLT",
+   "IEF",
+   "LQD",
+   "HYG",
+   "TIP",
+   "EMB",
+   "JNK",
+   "GLD",
+   "SLV",
+   "DBC",
+   "USO",
+   "GDX",
+   "XME",
+   "XLE",
+   "XLU",
+   "VNQ",
+   "UUP",
+   "BTC-USD"
+  ],
+  "timeframe": "1d",
+  "grid": {
+   "lookback": [
+    252
+   ],
+   "step": [
+    5
+   ],
+   "skip": [
+    21
+   ],
+   "top_fraction": [
+    0.5
+   ],
+   "min_score": [
+    0.0
+   ]
+  },
+  "split": "۷۰٪ درون‌نمونه / ۳۰٪ بیرون‌نمونه",
+  "funding_rule": {
+   "min_trades": 300,
+   "min_pf": 1.3,
+   "min_dsr": 0.95,
+   "max_pbo": 0.1
+  },
+  "created_ts": 1797050760,
+  "author": "AURORA research",
+  "revision": "1.0",
+  "digest": "cd2bbd276142c366"
+ },
+ {
+  "key": "faber_sma210",
+  "hypothesis": "قاعده میانگین متحرک ۱۰ ماهه (Faber 2007): هر هفته هر نماد فقط وقتی نگه داشته می‌شود که قیمت بالای میانگین ۲۱۰ روزه باشد؛ یک پیکربندی اعلام‌شده، بدون جست‌وجو",
+  "universe": [
+   "SPY",
+   "QQQ",
+   "IWM",
+   "EFA",
+   "EEM",
+   "EWJ",
+   "EWU",
+   "EWZ",
+   "EWG",
+   "EWA",
+   "EWY",
+   "EWH",
+   "FXI",
+   "XLF",
+   "XLK",
+   "XLV",
+   "XLY",
+   "XLP",
+   "XLI",
+   "XLB",
+   "IYR",
+   "TLT",
+   "IEF",
+   "LQD",
+   "HYG",
+   "TIP",
+   "EMB",
+   "JNK",
+   "GLD",
+   "SLV",
+   "DBC",
+   "USO",
+   "GDX",
+   "XME",
+   "XLE",
+   "XLU",
+   "VNQ",
+   "UUP",
+   "BTC-USD"
+  ],
+  "timeframe": "1d",
+  "grid": {
+   "lookback": [
+    210
+   ],
+   "step": [
+    5
+   ],
+   "top_fraction": [
+    1.0
+   ],
+   "min_score": [
+    0.0
+   ]
+  },
+  "split": "۷۰٪ درون‌نمونه / ۳۰٪ بیرون‌نمونه",
+  "funding_rule": {
+   "min_trades": 300,
+   "min_pf": 1.3,
+   "min_dsr": 0.95,
+   "max_pbo": 0.1
+  },
+  "created_ts": 1797050760,
+  "author": "AURORA research",
+  "revision": "1.0",
+  "digest": "3c1c2cc05c428e5c"
  }
 ]

@@ -119,7 +119,7 @@ def extract_summary(advisory: str) -> Optional[str]:
 
 
 STYLE = """
-:root{--paper:#f4efe4;--ink:#12211a;--accent:#b4552b;--line:rgba(18,33,26,.16);--muted:rgba(18,33,26,.62)}
+:root{--paper:#f4efe4;--ink:#12211a;--accent:#a85227;--line:rgba(18,33,26,.16);--muted:rgba(18,33,26,.62)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Vazirmatn",system-ui,-apple-system,"Segoe UI",sans-serif}
 .page{max-width:980px;margin:0 auto;padding:clamp(22px,4vw,56px) clamp(16px,3.5vw,44px);display:grid;gap:34px}

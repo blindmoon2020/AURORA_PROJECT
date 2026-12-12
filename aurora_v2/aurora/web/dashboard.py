@@ -23,13 +23,14 @@ from aurora.web import api, i18n
 
 _CSS = """
 :root{--bg:#0b0f14;--panel:#131a23;--line:#222c38;--ink:#e8eef6;--muted:#8b98a9;
---accent:#3b82f6;--good:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+--accent:#2563eb;--good:#22c55e;--warn:#f59e0b;--bad:#ef4444}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,system-ui,sans-serif;
 line-height:1.75;font-size:15px}
 header{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
 padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,15,20,.94)}
-.brand{font-weight:700;letter-spacing:.4px;font-size:17px}
+.brand{font-weight:700;letter-spacing:.4px;font-size:17px;margin:0}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .brand small{color:var(--muted);font-weight:400;margin-inline-start:8px;font-size:12px}
 nav.langs{display:flex;gap:6px;flex-wrap:wrap}
 nav.langs a{color:var(--muted);text-decoration:none;font-size:12px;border:1px solid var(--line);
@@ -52,7 +53,7 @@ th,td{padding:9px 12px;text-align:start;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:500;font-size:12px}
 tr:last-child td{border-bottom:none}
 .bar{height:9px;border-radius:999px;background:#1d2733;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#22c55e)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#22c55e)}
 .note{background:#0f1720;border:1px solid var(--line);border-inline-start:3px solid var(--warn);
 border-radius:10px;padding:12px 14px;color:#cbd5e1;font-size:12.5px;margin-top:12px}
 .ok{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
@@ -100,7 +101,7 @@ def _sparkline(points: List[float], width: int = 640, height: int = 120) -> str:
     line = " ".join(f"{x},{y}" for x, y in coords)
     area = f"0,{height} " + line + f" {width},{height}"
     return (f'<svg viewBox="0 0 {width} {height}" width="100%" height="{height}" '
-            f'preserveAspectRatio="none" role="img">'
+            f'preserveAspectRatio="none" role="img" aria-label="equity curve">'
             f'<polygon points="{area}" fill="rgba(59,130,246,.14)"/>'
             f'<polyline points="{line}" fill="none" stroke="#3b82f6" stroke-width="2"/></svg>')
 
@@ -169,7 +170,7 @@ def render(locale: str = i18n.DEFAULT_LOCALE, health: Optional[Dict[str, Any]] =
     return f"""<!DOCTYPE html><html lang="{locale}" dir="{direction}" data-app="AURORA"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{t('app')} · {t('tagline')}</title><style>{_CSS}</style></head><body>
-<header><div class="brand">{t('app')}<small>{t('tagline')}</small></div>
+<header><h1 class="brand">{t('app')}<small>{t('tagline')}</small></h1>
 <nav class="langs">{lang_links}</nav></header>
 <main>
   <div class="grid">

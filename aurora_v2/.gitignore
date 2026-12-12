@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# runtime state written by scripts/uptime_check.py
+journal/uptime_state.json

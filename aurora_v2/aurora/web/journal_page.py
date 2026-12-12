@@ -36,6 +36,7 @@ _CSS = """
 font-family:Vazirmatn,Tahoma,system-ui,sans-serif;line-height:1.7}
 header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;
 align-items:baseline;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:inherit;font-weight:700}
 main{max-width:1060px;margin:0 auto;padding:22px 18px 60px}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
@@ -102,7 +103,7 @@ def render(locale: str = i18n.DEFAULT_LOCALE, journal_dir: Optional[Path] = None
 <html lang="{locale}" dir="{direction}" data-app="AURORA"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{t['title']}</title><style>{_CSS}</style></head>
-<body><header><strong>AURORA · {t['title']}</strong>
+<body><header><h1>AURORA · {t['title']}</h1>
 <span class="k">{t['note']}</span></header>
 <main>
   <div class="grid">

@@ -96,7 +96,8 @@ def install_page(locale: str = "fa") -> str:
 <style>body{{margin:0;background:{THEME};color:#e8eef6;font-family:Tahoma,system-ui,sans-serif;
 display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center}}
 main{{max-width:420px}}h1{{font-size:20px}}p{{color:#8b98a9;line-height:1.9}}
-button{{background:#3b82f6;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:15px}}
+button{{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:15px}}
+button:focus-visible{{outline:2px solid #e8eef6;outline-offset:2px}}
 </style></head><body><main>
 <h1>{text[0]}</h1><p>{text[1]}</p>
 <button id="go" onclick="location.assign('/app')">AURORA</button>

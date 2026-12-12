@@ -31,6 +31,20 @@ jobs:
         run: python -m unittest discover -s tests -t . -v
       - name: Infrastructure readiness
         run: python scripts/infra_readiness.py --strict
+      - name: Research gates reproduce and match the committed reports
+        # Regenerate every gate document from the pinned dataset and the committed ledger, then
+        # fail if a number in docs/ no longer matches the code. A report that drifts from its
+        # evidence is the exact failure this repository is built to prevent.
+        run: |
+          python scripts/v1_cross_section.py xsec_momentum_12_1
+          python scripts/v1_cross_section.py high_52_week
+          python scripts/v1_cross_section.py dual_momentum_39
+          python scripts/v1_cross_section.py faber_sma210
+          python scripts/v1_gate.py
+          python scripts/v1_programme.py
+          python scripts/v2_gate.py
+          python scripts/reliability.py
+          git diff --exit-code -- docs/
       - name: Baseline backtest runs
         run: python scripts/run_backtest.py --data synthetic --candles 5000 --seed 7
       - name: Guardrails engage

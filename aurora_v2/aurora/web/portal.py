@@ -11,13 +11,14 @@ from aurora.web import i18n
 
 _CSS = """
 :root{--bg:#0b0f14;--panel:#131a23;--line:#222c38;--ink:#e8eef6;--muted:#8b98a9;
---accent:#3b82f6;--good:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+--accent:#2563eb;--good:#22c55e;--warn:#f59e0b;--bad:#ef4444}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);line-height:1.75;
 font-family:Vazirmatn,Tahoma,system-ui,sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
 padding:14px 20px;border-bottom:1px solid var(--line)}
-.brand{font-weight:700}
+.brand{font-weight:700;margin:0;font-size:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 main{max-width:960px;margin:0 auto;padding:22px 18px 70px}
 .steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
 .steps span{font-size:12px;color:var(--muted);border:1px solid var(--line);
@@ -161,12 +162,12 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AURORA · client area</title><style>{_CSS}</style></head>
 <body>
-<header><div class="brand">AURORA <span class="muted">client area</span></div>
+<header><h1 class="brand">AURORA <span class="muted">client area</span></h1>
   <a class="ghost" href="/journal" style="margin-inline-end:8px">ژورنال معاملات</a><button class="ghost" onclick="logout()">خروج</button></header>
 <main>
   <div class="steps"><span class="on">۱ روانشناسی</span><span>۲ احراز هویت</span>
     <span>۳ سرمایه و ارز</span><span>۴ دارایی</span><span>۵ سبد</span></div>
-  <div class="err" id="err"></div>
+  <div class="err" id="err" role="alert"></div>
 
   <section class="card"><h2>۱ · ارزیابی روانشناسی</h2>
     <p class="muted">پیش از هر پیشنهاد، ارزیابی گرفته می‌شود. پاسخ‌ها دسته شما را تعیین می‌کنند.</p>
@@ -177,16 +178,16 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
 
   <section class="card" id="kyc" style="display:none"><h2>۲ · احراز هویت</h2>
     <div class="row">
-      <div><label>نام و نام خانوادگی</label><input id="name"></div>
-      <div><label>کد ملی</label><input id="nid" inputmode="numeric"></div>
-      <div><label>تاریخ تولد</label><input id="dob" type="date"></div>
-      <div><label>کشور</label><input id="country" value="IR"></div>
-      <div><label>نوع مدرک</label>
+      <div><label for="name">نام و نام خانوادگی</label><input id="name"></div>
+      <div><label for="nid">کد ملی</label><input id="nid" inputmode="numeric"></div>
+      <div><label for="dob">تاریخ تولد</label><input id="dob" type="date"></div>
+      <div><label for="country">کشور</label><input id="country" value="IR"></div>
+      <div><label for="doctype">نوع مدرک</label>
         <select id="doctype"><option value="passport">گذرنامه</option>
         <option value="national_id">کارت ملی</option></select></div>
-      <div><label>انقضای مدرک</label><input id="docexp" type="date"></div>
-      <div><label>موبایل</label><input id="phone" inputmode="tel"></div>
-      <div><label>ایمیل</label><input id="email" type="email"></div>
+      <div><label for="docexp">انقضای مدرک</label><input id="docexp" type="date"></div>
+      <div><label for="phone">موبایل</label><input id="phone" inputmode="tel"></div>
+      <div><label for="email">ایمیل</label><input id="email" type="email"></div>
     </div>
     <div id="res2" class="card" style="background:#0e141c"></div>
     <button onclick="step2()">بررسی مدارک</button>
@@ -194,8 +195,8 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
 
   <section class="card" id="money" style="display:none"><h2>۳ · سرمایه و ارز</h2>
     <div class="row">
-      <div><label>مبلغ سرمایه</label><input id="capital" inputmode="decimal" value="1000000000"></div>
-      <div><label>ارز</label><select id="currency">
+      <div><label for="capital">مبلغ سرمایه</label><input id="capital" inputmode="decimal" value="1000000000"></div>
+      <div><label for="currency">ارز</label><select id="currency">
         <option value="IRR">ریال ایران</option><option value="AED">درهم امارات</option>
         <option value="IQD">دینار عراق</option><option value="USD">دلار</option>
         <option value="EUR">یورو</option><option value="CHF">فرانک سوئیس</option>
@@ -209,17 +210,17 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
   <section class="card" id="balance"><h2>۴ · دارایی و تعهدات</h2>
     <p class="muted">بدون اجازه شما فهرست دارایی‌ها دریافت نمی‌شود. خانه و طلا با کسر ارزش حساب می‌شوند.</p>
     <div class="row">
-      <div><label>نوع دارایی</label><select id="akind">
+      <div><label for="akind">نوع دارایی</label><select id="akind">
         <option value="cash">نقد</option><option value="deposit">سپرده</option>
         <option value="gold">طلا</option><option value="equity">سهام</option>
         <option value="fund">صندوق</option><option value="crypto">رمزارز</option>
         <option value="property">ملک</option><option value="receivable">طلب</option>
       </select></div>
-      <div><label>ارزش</label><input id="aval" inputmode="decimal" value="0"></div>
-      <div><label>هزینه ماهانه زندگی</label><input id="spend" inputmode="decimal" value="0"></div>
-      <div><label>تعهد</label><input id="nlabel" placeholder="مثلاً پیش‌پرداخت خانه"></div>
-      <div><label>مبلغ تعهد</label><input id="namt" inputmode="decimal" value="0"></div>
-      <div><label>سررسید (روز)</label><input id="ndue" inputmode="numeric" value="365"></div>
+      <div><label for="aval">ارزش</label><input id="aval" inputmode="decimal" value="0"></div>
+      <div><label for="spend">هزینه ماهانه زندگی</label><input id="spend" inputmode="decimal" value="0"></div>
+      <div><label for="nlabel">تعهد</label><input id="nlabel" placeholder="مثلاً پیش‌پرداخت خانه"></div>
+      <div><label for="namt">مبلغ تعهد</label><input id="namt" inputmode="decimal" value="0"></div>
+      <div><label for="ndue">سررسید (روز)</label><input id="ndue" inputmode="numeric" value="365"></div>
     </div>
     <label style="display:flex;gap:8px;align-items:center;margin:10px 0">
       <input type="checkbox" id="perm"> اجازه می‌دهم دارایی‌هایم برای محاسبه بررسی شود</label>

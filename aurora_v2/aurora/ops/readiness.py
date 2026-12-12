@@ -146,7 +146,12 @@ def _gate(ctx) -> Tuple[bool, str]:
     reports = v1_gate.evaluate_all(ledger.load_ledger(ctx["root"]))
     approved = [r.study.key for r in reports if r.approved]
     rendered = v1_gate.render_markdown(reports)
-    ok = (approved == ["tsmom_weekly_39"] and all(len(r.conditions) == 7 for r in reports)
+    # The set of approved studies legitimately grows when a new locked study clears the bar, so
+    # the check asserts the invariant instead of a fixed list: every approval is backed by a
+    # verified pre-registration and has no failing condition. A study that sneaks past the gate
+    # without its hash would still fail this.
+    honest = all(r.study.prereg_verified and not r.failures() for r in reports if r.approved)
+    ok = (bool(approved) and honest and all(len(r.conditions) == 7 for r in reports)
           and "تأیید" in rendered)
     return ok, f"{len(reports)} مطالعه · تأییدشده: {approved or 'هیچ'}"
 

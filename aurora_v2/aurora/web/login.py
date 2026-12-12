@@ -27,7 +27,7 @@ _STRINGS = {
 }
 
 _CSS = """
-:root{--bg:#0b0f14;--panel:#131a23;--line:#222c38;--ink:#e8eef6;--muted:#8b98a9;--accent:#3b82f6;--bad:#ef4444}
+:root{--bg:#0b0f14;--panel:#131a23;--line:#222c38;--ink:#e8eef6;--muted:#8b98a9;--accent:#2563eb;--bad:#ef4444}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:
 radial-gradient(1200px 600px at 50% -10%,#16202c 0%,var(--bg) 60%);
@@ -43,6 +43,7 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 button{width:100%;margin-top:20px;padding:12px;border:0;border-radius:10px;cursor:pointer;
 background:var(--accent);color:#fff;font-size:14.5px;font-weight:600;font-family:inherit}
 button[disabled]{opacity:.6;cursor:progress}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .err{margin-top:14px;color:var(--bad);font-size:13px;min-height:18px}
 .note{margin-top:18px;color:var(--muted);font-size:11.5px;line-height:1.8}
 a{color:var(--muted);font-size:12px;text-decoration:none}

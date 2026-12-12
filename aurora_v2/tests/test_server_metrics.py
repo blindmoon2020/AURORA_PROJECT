@@ -80,17 +80,23 @@ class ServerTests(unittest.TestCase):
             self.assertIn("SameSite=Strict", cookie)
 
     def test_metrics_are_private_by_default_and_public_only_when_asked(self):
-        urllib.request.urlopen(self.url("/healthz"), timeout=5).read()
-        with self.assertRaises(urllib.error.HTTPError) as ctx:
-            urllib.request.urlopen(self.url("/metrics"), timeout=5)
-        self.assertEqual(ctx.exception.code, 401)      # route volume is not public information
-        os.environ["AURORA_METRICS_PUBLIC"] = "1"
+        # The server reads this flag per request, so the test must own it: a deployment that
+        # exports AURORA_METRICS_PUBLIC=1 for local inspection must not turn "private by
+        # default" into a failing assertion.
+        saved = os.environ.pop("AURORA_METRICS_PUBLIC", None)
         try:
+            urllib.request.urlopen(self.url("/healthz"), timeout=5).read()
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(self.url("/metrics"), timeout=5)
+            self.assertEqual(ctx.exception.code, 401)  # route volume is not public information
+            os.environ["AURORA_METRICS_PUBLIC"] = "1"
             with urllib.request.urlopen(self.url("/metrics"), timeout=5) as res:
                 text = res.read().decode()
             self.assertIn("aurora_requests_total", text)
         finally:
             os.environ.pop("AURORA_METRICS_PUBLIC", None)
+            if saved is not None:
+                os.environ["AURORA_METRICS_PUBLIC"] = saved
 
     def test_a_body_over_the_cap_is_refused_before_it_is_parsed(self):
         big = b"x" * (65536 + 10)
