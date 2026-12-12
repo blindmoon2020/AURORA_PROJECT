@@ -42,7 +42,10 @@ jobs:
           python scripts/v1_cross_section.py faber_sma210
           python scripts/v1_gate.py
           python scripts/v1_programme.py
+          python scripts/v1_closure.py
           python scripts/v2_gate.py
+          python scripts/v2_closure.py
+          python scripts/risk_profile.py
           python scripts/reliability.py
           git diff --exit-code -- docs/
       - name: Baseline backtest runs

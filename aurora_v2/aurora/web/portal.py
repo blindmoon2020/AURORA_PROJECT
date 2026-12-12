@@ -86,9 +86,10 @@ async function step1() {
       if (!pick) throw new Error('هر پرسش باید پاسخ داشته باشد');
       answers[pick.name] = Number(pick.value);
     }
-    const out = await api('/api/assess', { psych_answers: answers });
+    const out = await api('/api/assess', { answers: answers });
     S.psych = answers; S.segment = out.segment;
-    el('res1').innerHTML = `<p><b>${out.segment_title}</b> · ${out.overall}/100</p>
+    el('res1').innerHTML = `<p><b>${out.segment_label}</b> · ${out.overall}/100 ·
+      سطح ریسک ${out.risk_level}/7</p>
       <p class="muted">${(out.flags || []).join(' · ') || 'بدون نشانه رفتاری'}</p>`;
     el('kyc').style.display = '';
   } catch (e) { fail(e); }
@@ -96,31 +97,34 @@ async function step1() {
 
 async function step2() {
   try {
-    const body = { full_name: el('name').value, national_id: el('nid').value,
-                   birth_date: el('dob').value, country: el('country').value,
-                   doc_type: el('doctype').value, doc_expiry: el('docexp').value,
-                   phone: el('phone').value, email: el('email').value };
-    const out = await api('/api/identity', body);
-    S.identity = body;
-    el('res2').innerHTML = `<p>سطح احراز: <span class="pill">${out.level}</span>
-      ${out.can_trade ? '· امکان معامله دارد' : '· معامله مسدود تا تکمیل مدارک'}</p>
-      <p class="muted">${out.blockers.join(' · ') || 'همه بررسی‌ها گذشت'}</p>`;
+    const identity = { full_name: el('name').value, national_id: el('nid').value,
+                       birth_date: el('dob').value, country: el('country').value,
+                       doc_type: el('doctype').value, doc_expiry: el('docexp').value,
+                       phone: el('phone').value, email: el('email').value };
+    const out = await api('/api/identity', { identity: identity });
+    S.identity = identity;
+    const canTrade = (out.allowed_actions || []).includes('trade');
+    el('res2').innerHTML = `<p>سطح احراز: <span class="pill">${out.level_label}</span>
+      ${canTrade ? '· امکان معامله دارد' : '· معامله مسدود تا تکمیل مدارک'}</p>
+      <p class="muted">${(out.blockers || []).join(' · ') || 'همه بررسی‌ها گذشت'}</p>`;
     el('money').style.display = '';
   } catch (e) { fail(e); }
 }
 
 async function step3() {
   try {
-    const out = await api('/api/proposal', { psych_answers: S.psych,
+    const out = await api('/api/proposal', { answers: S.psych,
       capital: Number(el('capital').value), currency: el('currency').value });
-    el('res3').innerHTML = out.plans.map((p) => `
-      <div class="card"><h2>${p.title} ${p.recommended ? '<span class="pill">پیشنهاد ما</span>' : ''}</h2>
-        <p class="muted">${p.notes.join(' · ')}</p>
+    el('res3').innerHTML = `<p class="muted">${out.disclaimer || ''}</p>` + out.plans.map((p) => `
+      <div class="card"><h2>${p.label}</h2>
+        <p class="muted">${p.summary} · افق ${p.horizon} · ${p.drawdown_expectation}</p>
         <table><thead><tr><th>دارایی</th><th>وزن</th><th>مبلغ</th></tr></thead><tbody>
-        ${Object.entries(p.weights).map(([k, v]) =>
-          `<tr><td>${k}</td><td>${(v * 100).toFixed(1)}%</td>
-           <td>${(v * p.capital).toLocaleString('fa-IR')} ${p.currency}</td></tr>`).join('')}
-        </tbody></table></div>`).join('');
+        ${(p.holdings || []).map((h) =>
+          `<tr><td>${h.symbol} <span class="muted">${h.name || ''}</span></td>
+           <td>${(h.weight * 100).toFixed(1)}%</td>
+           <td>${Number(h.notional).toLocaleString('fa-IR')} ${out.currency}</td></tr>`).join('')}
+        </tbody></table></div>`).join('') +
+      (out.stablecoin_note ? `<p class="muted">${out.stablecoin_note}</p>` : '');
   } catch (e) { fail(e); }
 }
 
@@ -151,7 +155,14 @@ function logout() {
     sessionStorage.removeItem('aurora_token'); location.assign('/');
   });
 }
-document.addEventListener('DOMContentLoaded', boot);
+document.addEventListener('DOMContentLoaded', () => {
+  el('go1').addEventListener('click', step1);
+  el('go2').addEventListener('click', step2);
+  el('go3').addEventListener('click', step3);
+  el('gobal').addEventListener('click', stepBalance);
+  el('logout').addEventListener('click', logout);
+  boot();
+});
 """
 
 
@@ -163,7 +174,7 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
 <title>AURORA · client area</title><style>{_CSS}</style></head>
 <body>
 <header><h1 class="brand">AURORA <span class="muted">client area</span></h1>
-  <a class="ghost" href="/journal" style="margin-inline-end:8px">ژورنال معاملات</a><button class="ghost" onclick="logout()">خروج</button></header>
+  <a class="ghost" href="/journal" style="margin-inline-end:8px">ژورنال معاملات</a><button class="ghost" id="logout">خروج</button></header>
 <main>
   <div class="steps"><span class="on">۱ روانشناسی</span><span>۲ احراز هویت</span>
     <span>۳ سرمایه و ارز</span><span>۴ دارایی</span><span>۵ سبد</span></div>
@@ -173,7 +184,7 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
     <p class="muted">پیش از هر پیشنهاد، ارزیابی گرفته می‌شود. پاسخ‌ها دسته شما را تعیین می‌کنند.</p>
     <div id="psych"></div>
     <div id="res1" class="card" style="background:#0e141c"></div>
-    <button onclick="step1()">ثبت ارزیابی</button>
+    <button id="go1">ثبت ارزیابی</button>
   </section>
 
   <section class="card" id="kyc" style="display:none"><h2>۲ · احراز هویت</h2>
@@ -190,7 +201,7 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
       <div><label for="email">ایمیل</label><input id="email" type="email"></div>
     </div>
     <div id="res2" class="card" style="background:#0e141c"></div>
-    <button onclick="step2()">بررسی مدارک</button>
+    <button id="go2">بررسی مدارک</button>
   </section>
 
   <section class="card" id="money" style="display:none"><h2>۳ · سرمایه و ارز</h2>
@@ -203,7 +214,7 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
         <option value="USDT">تتر</option><option value="USDC">USD Coin</option>
       </select></div>
     </div>
-    <button onclick="step3()">دریافت سبدهای پیشنهادی</button>
+    <button id="go3">دریافت سبدهای پیشنهادی</button>
   </section>
 
 
@@ -225,8 +236,11 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
     <label style="display:flex;gap:8px;align-items:center;margin:10px 0">
       <input type="checkbox" id="perm"> اجازه می‌دهم دارایی‌هایم برای محاسبه بررسی شود</label>
     <div id="resb" class="card" style="background:#0e141c"></div>
-    <button onclick="stepBalance()">محاسبه سرمایه قابل سرمایه‌گذاری</button>
+    <button id="gobal">محاسبه سرمایه قابل سرمایه‌گذاری</button>
   </section>
 
   <div id="res3"></div>
-</main><script>{_JS}</script></body></html>"""
+</main><script src="/static/portal.js" defer></script></body></html>"""
+
+
+SCRIPT = _JS

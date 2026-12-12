@@ -76,7 +76,7 @@ class EdgeSearchTests(unittest.TestCase):
 class PortalAndMobileTests(unittest.TestCase):
     def test_portal_carries_the_assets_step_and_the_journal_tab(self):
         from aurora.web import portal
-        html = portal.render("fa")
+        html = portal.render("fa") + portal.SCRIPT
         self.assertIn("stepBalance", html)
         self.assertIn("/api/balance-sheet", html)
         self.assertIn('href="/journal"', html)

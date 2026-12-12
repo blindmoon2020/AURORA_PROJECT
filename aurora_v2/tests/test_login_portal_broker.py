@@ -20,7 +20,9 @@ class LoginPageTests(unittest.TestCase):
         res = web.handle("GET", "/login")
         self.assertEqual(res.status, 200)
         self.assertIn('data-app="AURORA"', res.body)
-        self.assertIn("fetch('/api/login'", res.body)
+        from aurora.web import login as login_page
+        self.assertIn("/static/login.js", res.body)
+        self.assertIn("fetch('/api/login'", login_page.SCRIPT)
         self.assertNotIn("aurora_token", res.headers.get("Set-Cookie", ""))
 
     def test_the_login_page_carries_the_security_headers(self):
@@ -88,7 +90,7 @@ class PortalSessionTests(unittest.TestCase):
 
     def test_the_portal_wizard_calls_only_local_endpoints(self):
         from aurora.web import portal
-        html = portal.render()
+        html = portal.render() + portal.SCRIPT
         for path in ("/api/assessment", "/api/assess", "/api/identity", "/api/proposal"):
             self.assertIn(path, html)
         self.assertNotIn("http://", html)

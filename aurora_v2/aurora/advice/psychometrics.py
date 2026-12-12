@@ -119,6 +119,35 @@ SEGMENTS: Tuple[Segment, ...] = (
     Segment("aggressive", "تهاجمی", 70, 101, 0.90, 40, ("global_equity", "growth", "satellite")),
 )
 
+# A seven-band scale on top of the same score, fixed before any client answers. It exists so a
+# client reads a level, not only a bucket name: "سطح ۴ از ۷" is a statement a person can check
+# against the drawdown they said they could survive. Cut points are inclusive lower bounds.
+RISK_LEVELS: Tuple[Tuple[int, float, str], ...] = (
+    (1, 0.0, "بسیار محافظه‌کار"),
+    (2, 15.0, "محافظه‌کار"),
+    (3, 30.0, "محتاط"),
+    (4, 45.0, "متعادل"),
+    (5, 60.0, "رشدگرا"),
+    (6, 75.0, "تهاجمی"),
+    (7, 90.0, "بسیار تهاجمی"),
+)
+
+
+def level_for(overall: float) -> int:
+    """The 1..7 risk level for an overall score. Pure and monotonic by construction."""
+    level = 1
+    for number, lower, _label in RISK_LEVELS:
+        if overall >= lower:
+            level = number
+    return level
+
+
+def level_label(level: int) -> str:
+    for number, _lower, label in RISK_LEVELS:
+        if number == level:
+            return label
+    raise ValueError(f"سطح ریسک نامعتبر: {level!r}")
+
 
 def segment_for(score: float) -> Segment:
     for seg in SEGMENTS:
@@ -136,6 +165,8 @@ class PsychProfile:
     flags: Tuple[str, ...]
     consistency: float                 # 0..1, how internally consistent the answers were
     straight_lining: bool
+    risk_level: int = 4                # 1..7, derived from `overall` by level_for()
+    risk_level_label: str = ""
     models: Tuple[str, ...] = field(default_factory=tuple)
 
 
@@ -206,9 +237,11 @@ def assess(answers: Dict[str, int], items: Sequence[Item] = ITEMS) -> PsychProfi
     if straight:
         flags.append("همه پاسخ‌ها یکسان: پرسشنامه با دقت پر نشده است")
 
+    level = level_for(overall)
     return PsychProfile(scores=scores, overall=round(overall, 1), segment=seg.key,
                         segment_label=seg.label, flags=tuple(flags), consistency=consistency,
-                        straight_lining=straight, models=seg.models)
+                        straight_lining=straight, risk_level=level,
+                        risk_level_label=level_label(level), models=seg.models)
 
 
 def questionnaire_payload() -> List[dict]:

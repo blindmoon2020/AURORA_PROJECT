@@ -42,6 +42,18 @@ SCHEMA = (
         revoked INTEGER NOT NULL DEFAULT 0
     )""",
     "CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)",
+    # Every authentication decision leaves a row. A control that is never read is a file,
+    # not a control, so `scripts/security_report.py` runs the alert rules over this table.
+    """CREATE TABLE IF NOT EXISTS auth_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts INTEGER NOT NULL,
+        event TEXT NOT NULL,
+        user_id TEXT,
+        ip TEXT,
+        ok INTEGER NOT NULL DEFAULT 1,
+        detail TEXT
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_auth_events_ts ON auth_events(ts)",
 )
 
 
@@ -119,6 +131,7 @@ class AuthStore:
                         (secret, user_id))
         uri = (f"otpauth://totp/AURORA:{user_id}?secret={secret}&issuer=AURORA"
                f"&algorithm=SHA1&digits={TOTP_DIGITS}&period={TOTP_STEP_SECONDS}")
+        self.record_event("mfa_enabled", user_id, "", True, "secret issued, not yet confirmed")
         return {"secret": secret, "otpauth_uri": uri}
 
     def confirm_totp(self, user_id: str, code: str) -> bool:
@@ -128,14 +141,18 @@ class AuthStore:
             raise KeyError("دومرحله‌ای برای این کاربر فعال نشده است")
         step = self._verify_step(str(rows[0]["totp_secret"]), code, -1)
         if step is None:
+            self.record_event("mfa_confirm_failed", user_id, "", False, "bad code")
             return False
         self.db.execute("UPDATE users SET last_totp_step = ? WHERE user_id = ?", (step, user_id))
+        self.record_event("mfa_confirmed", user_id, "", True, "first valid code")
         return True
 
     def disable_totp(self, user_id: str) -> None:
+        user_id = (user_id or "").strip().lower()
         self.db.execute(
             "UPDATE users SET totp_secret = NULL, last_totp_step = -1 WHERE user_id = ?",
-            ((user_id or "").strip().lower(),))
+            (user_id,))
+        self.record_event("mfa_disabled", user_id, "", True, "second factor removed")
 
     def totp_enabled(self, user_id: str) -> bool:
         rows = self.db.query("SELECT totp_secret FROM users WHERE user_id = ?",
@@ -157,15 +174,40 @@ class AuthStore:
             "INSERT INTO users (user_id, password_hash, created_ts) VALUES (?, ?, ?)",
             (user_id, hash_password(password), int(self._clock())),
         )
+        self.record_event("registered", user_id, "", True, "account created")
 
     def exists(self, user_id: str) -> bool:
         rows = self.db.query("SELECT 1 FROM users WHERE user_id = ?", ((user_id or "").lower(),))
         return bool(rows)
 
+    # ------------------------------------------------------------------ audit trail
+    def record_event(self, event: str, user_id: str = "", ip: str = "", ok: bool = True,
+                     detail: str = "") -> None:
+        """One row per authentication decision: who, from where, and whether it worked."""
+        self.db.execute(
+            "INSERT INTO auth_events (ts, event, user_id, ip, ok, detail) VALUES (?, ?, ?, ?, ?, ?)",
+            (int(self._clock()), str(event), (user_id or "").strip().lower(), str(ip or ""),
+             1 if ok else 0, str(detail or "")[:200]),
+        )
+
+    def recent_events(self, limit: int = 200) -> List[Dict[str, Any]]:
+        """Newest first, in the shape the alert rules read (event, ts, user, ip, ok)."""
+        rows = self.db.query(
+            "SELECT ts, event, user_id, ip, ok, detail FROM auth_events ORDER BY id DESC LIMIT ?",
+            (int(limit),),
+        )
+        return [{"ts": r["ts"], "event": r["event"], "user": r["user_id"], "ip": r["ip"],
+                 "ok": bool(r["ok"]), "detail": r["detail"]} for r in rows]
+
     # ------------------------------------------------------------------- login
-    def login(self, user_id: str, password: str, totp: Optional[str] = None) -> str:
-        """TOTP is accepted but not yet enforced here: the store has no secret column, and a
-        half-wired second factor is worse than none. The gap is listed in STATUS.md."""
+    def login(self, user_id: str, password: str, totp: Optional[str] = None,
+              ip: str = "") -> str:
+        """Password first, then TOTP when the account has a secret; every outcome is recorded.
+
+        The second factor is enforced: once `totp_secret` is set, a login without a valid,
+        unused code fails. A wrong code counts toward the same lockout as a wrong password,
+        because otherwise the second factor is the cheaper one to guess.
+        """
         user_id = (user_id or "").strip().lower()
         now = int(self._clock())
         rows = self.db.query(
@@ -176,9 +218,11 @@ class AuthStore:
         if not rows:
             # constant-ish work for unknown users so timing does not reveal existence
             verify_password(password, hash_password("dummy-password-for-timing", rounds=1000))
+            self.record_event("login_failed", user_id, ip, False, "unknown user")
             raise PermissionError("شناسه یا رمز نادرست است")
         row = rows[0]
         if int(row["locked_until"]) > now:
+            self.record_event("account_locked", user_id, ip, False, "locked")
             raise PermissionError("حساب موقتاً قفل است؛ بعداً تلاش کنید")
         if not verify_password(password, row["password_hash"]):
             attempts = int(row["failed_attempts"]) + 1
@@ -187,22 +231,28 @@ class AuthStore:
                 "UPDATE users SET failed_attempts = ?, locked_until = ? WHERE user_id = ?",
                 (0 if lock_until else attempts, lock_until, user_id),
             )
+            self.record_event("login_failed", user_id, ip, False, "bad password")
+            if lock_until:
+                self.record_event("account_locked", user_id, ip, False, "too many failures")
             raise PermissionError("شناسه یا رمز نادرست است")
         secret = row["totp_secret"]
         if secret:
             if not totp:
+                self.record_event("login_failed", user_id, ip, False, "totp missing")
                 raise PermissionError("کد تأیید دومرحله‌ای لازم است")
             step = self._verify_step(str(secret), totp, int(row["last_totp_step"]))
             if step is None:
                 self.db.execute(
                     "UPDATE users SET failed_attempts = failed_attempts + 1 WHERE user_id = ?",
                     (user_id,))
+                self.record_event("login_failed", user_id, ip, False, "totp invalid")
                 raise PermissionError("کد دومرحله‌ای نادرست یا تکراری است")
             self.db.execute("UPDATE users SET last_totp_step = ? WHERE user_id = ?",
                             (step, user_id))
         self.db.execute(
             "UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE user_id = ?", (user_id,)
         )
+        self.record_event("login", user_id, ip, True, "mfa" if secret else "password")
         token = secrets.token_urlsafe(32)
         self.db.execute(
             "INSERT INTO sessions (token_hash, user_id, created_ts, expires_ts) VALUES (?, ?, ?, ?)",
@@ -226,14 +276,22 @@ class AuthStore:
         return {"user_id": row["user_id"]}
 
     def logout(self, token: str) -> bool:
-        return bool(self.db.execute(
+        rows = self.db.query("SELECT user_id FROM sessions WHERE token_hash = ?",
+                             (session_hash(token),))
+        changed = bool(self.db.execute(
             "UPDATE sessions SET revoked = 1 WHERE token_hash = ?", (session_hash(token),)
         ))
+        if changed and rows:
+            self.record_event("logout", rows[0]["user_id"], "", True, "session revoked")
+        return changed
 
     def revoke_all(self, user_id: str) -> int:
-        return self.db.execute(
-            "UPDATE sessions SET revoked = 1 WHERE user_id = ?", (user_id.strip().lower(),)
-        )
+        user_id = user_id.strip().lower()
+        count = self.db.execute(
+            "UPDATE sessions SET revoked = 1 WHERE user_id = ?", (user_id,))
+        if count:
+            self.record_event("session_revoked", user_id, "", True, f"{count} sessions")
+        return count
 
     def rotate(self, token: str) -> str:
         """Issues a fresh token and revokes the old one: a stolen token dies on rotation."""

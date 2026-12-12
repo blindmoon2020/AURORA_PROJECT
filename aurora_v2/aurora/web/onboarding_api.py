@@ -38,6 +38,8 @@ def assess(payload: Dict[str, Any]) -> Dict[str, Any]:
         "overall": profile.overall,
         "segment": profile.segment,
         "segment_label": profile.segment_label,
+        "risk_level": profile.risk_level,
+        "risk_level_label": profile.risk_level_label,
         "scores": profile.scores,
         "flags": list(profile.flags),
         "consistency": profile.consistency,
@@ -94,6 +96,8 @@ def proposal(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "segment": profile.segment,
         "segment_label": profile.segment_label,
+        "risk_level": profile.risk_level,
+        "risk_level_label": profile.risk_level_label,
         "overall": profile.overall,
         "capital": capital,
         "currency": currency,

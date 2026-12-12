@@ -111,7 +111,7 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
 <body><main class="card">
   <h1>{t['title']}</h1>
   <div class="sub">AURORA · {t['note'][:0]}secure client area</div>
-  <form id="f" autocomplete="on" novalidate>
+  <form id="f" method="post" action="/api/login" autocomplete="on" novalidate>
     <label for="u">{t['user']}</label>
     <input id="u" name="user_id" autocomplete="username" required>
     <label for="p">{t['pass']}</label>
@@ -121,7 +121,8 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
     <button id="b" type="submit">{t['submit']}</button>
     <div class="err" id="e" role="alert"></div>
   </form>
-  <form id="r" autocomplete="on" novalidate style="display:none">
+  <form id="r" method="post" action="/api/register" autocomplete="on" novalidate
+        style="display:none">
     <label for="ru">{t['user']}</label>
     <input id="ru" autocomplete="username" required>
     <label for="rp">{t['pass']}</label>
@@ -135,4 +136,7 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
   </div>
   <div class="note">{t['note']}</div>
   <div style="margin-top:10px"><a href="/">{t['back']}</a></div>
-</main><script>{_JS}</script></body></html>"""
+</main><script src="/static/login.js" defer></script></body></html>"""
+
+
+SCRIPT = _JS

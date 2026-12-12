@@ -67,6 +67,11 @@ def build_handler(auth, limiter, static_root: str = "") -> type:
             self.send_response(status)
             for key, value in headers.items():
                 self.send_header(key, value)
+            if ("Strict-Transport-Security" not in headers
+                    and router.is_https(dict(self.headers.items()))):
+                # HSTS belongs to the socket layer: it is a promise about this connection,
+                # and the router does not know whether the proxy terminated TLS in front of it.
+                self.send_header("Strict-Transport-Security", router.HSTS_HEADER)
             if "Content-Type" not in headers:
                 self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))

@@ -33,14 +33,38 @@ SECURITY_HEADERS: Dict[str, str] = {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
-    "Content-Security-Policy": ("default-src 'none'; style-src 'unsafe-inline'; "
-                                "img-src data:; connect-src 'self'; form-action 'self'; "
+    # Page scripts are served from this origin (/static/*.js). An inline <script> is not
+    # allowed: with no script-src the browser falls back to default-src 'none' and silently
+    # blocks the login page's own handler, which turns a submit into a GET that puts the
+    # password in the URL. 'self' is the smallest directive that lets the pages work.
+    "Content-Security-Policy": ("default-src 'none'; script-src 'self'; "
+                                "style-src 'unsafe-inline'; img-src data:; "
+                                "connect-src 'self'; form-action 'self'; "
                                 "frame-ancestors 'none'; base-uri 'none'"),
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
 
+# Only sent when the request actually arrived over TLS; HSTS on plain HTTP is ignored at best.
+HSTS_HEADER = "max-age=31536000; includeSubDomains"
+
 PUBLIC_PATHS = {"/health", "/", "/login", "/api/questionnaire", "/api/login",
                 "/api/register", "/openapi.json"}
+
+JSON_TYPE = "application/json"
+
+
+def _json_content_type(headers: Dict[str, str]) -> bool:
+    """True unless the client declared a non-JSON body type.
+
+    A cross-site HTML form can only send urlencoded, multipart or text/plain, so refusing
+    those types on POST closes login CSRF without breaking JSON clients that send no header
+    at all. The check is on the declared type, not on the bytes, because the bytes are what
+    an attacker controls.
+    """
+    declared = (headers.get("content-type") or "").split(";")[0].strip().lower()
+    return not declared or declared == JSON_TYPE
 
 
 @dataclass
@@ -49,8 +73,10 @@ class Response:
     body: str
     headers: Dict[str, str] = field(default_factory=dict)
 
-    def with_security(self) -> "Response":
+    def with_security(self, secure: bool = False) -> "Response":
         merged = dict(SECURITY_HEADERS)
+        if secure:
+            merged["Strict-Transport-Security"] = HSTS_HEADER
         merged.update(self.headers)
         return Response(self.status, self.body, merged)
 
@@ -94,6 +120,11 @@ def _is_https(headers: Dict[str, str]) -> bool:
     return headers.get("x-scheme", "").lower() == "https"
 
 
+def is_https(headers: Dict[str, str]) -> bool:
+    """Public form of the TLS check, so the socket layer can add HSTS without copying it."""
+    return _is_https({k.lower(): v for k, v in headers.items()})
+
+
 def _cookie_flags(secure: bool = True) -> str:
     """SameSite=Strict and HttpOnly always; Secure only when the request can carry it.
 
@@ -118,6 +149,20 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
 
     if len(body.encode("utf-8")) > MAX_BODY_BYTES:
         return _json(413, {"error": "حجم درخواست بیش از حد مجاز است"}).with_security()
+
+    if method == "POST" and not _json_content_type(headers):
+        # A form post from another site cannot declare application/json; refusing it here
+        # closes login CSRF and keeps the JSON contract single.
+        return _json(415, {"error": "نوع محتوا باید application/json باشد"}).with_security()
+
+    if method == "GET" and path.startswith("/static/"):
+        from aurora.web import assets
+        script = assets.SCRIPTS.get(path)
+        if script is None:
+            return _json(404, {"error": "یافت نشد"}).with_security()
+        return Response(200, script,
+                        {"Content-Type": "application/javascript; charset=utf-8"}
+                        ).with_security(_is_https(headers))
 
     if method == "GET" and path in ("/manifest.webmanifest", "/sw.js", "/install",
                                     "/icon-192.svg", "/icon-512.svg"):
@@ -189,7 +234,7 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
             return _json(400, {"error": "بدنه درخواست باید شیء JSON باشد"}).with_security()
         try:
             token = auth.login(str(payload.get("user_id", "")), str(payload.get("password", "")),
-                               payload.get("totp"))
+                               payload.get("totp"), ip=client)
         except PermissionError as exc:
             return _json(401, {"error": str(exc)}).with_security()
         response = _json(200, {"token": token, "token_type": "bearer"}).with_security()

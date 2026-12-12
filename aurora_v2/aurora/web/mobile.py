@@ -98,17 +98,24 @@ display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center}
 main{{max-width:420px}}h1{{font-size:20px}}p{{color:#8b98a9;line-height:1.9}}
 button{{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:15px}}
 button:focus-visible{{outline:2px solid #e8eef6;outline-offset:2px}}
-</style></head><body><main>
+</style></head><body data-installed="{json.dumps(text[2], ensure_ascii=False)}"><main>
 <h1>{text[0]}</h1><p>{text[1]}</p>
-<button id="go" onclick="location.assign('/app')">AURORA</button>
+<button id="go">AURORA</button>
 <p id="state" aria-live="polite"></p>
-</main><script>
-if ('serviceWorker' in navigator) {{
-  navigator.serviceWorker.register('/sw.js').then(function () {{
-    document.getElementById('state').textContent = {json.dumps(text[2], ensure_ascii=False)};
-  }}).catch(function () {{}});
-}}
-</script></body></html>"""
+</main><script src="/static/mobile.js" defer></script></body></html>"""
+
+
+# Served from /static/mobile.js: the CSP allows script from this origin only, never inline.
+INSTALL_SCRIPT = """
+document.getElementById('go').addEventListener('click', function () {
+  location.assign('/app');
+});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then(function () {
+    document.getElementById('state').textContent = document.body.dataset.installed || '';
+  }).catch(function () {});
+}
+"""
 
 
 def routes() -> Dict[str, object]:

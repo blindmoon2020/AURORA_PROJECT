@@ -116,7 +116,10 @@ class AuthService:
         return user.totp_secret
 
     # ------------------------------------------------------------------- login
-    def login(self, user_id: str, password: str, totp_code: Optional[str] = None) -> str:
+    def login(self, user_id: str, password: str, totp_code: Optional[str] = None,
+              ip: str = "") -> str:
+        """`ip` is accepted for interface parity with the durable store; this in-memory
+        implementation keeps no audit trail because it keeps nothing across a restart."""
         now = self._clock()
         user = self._users.get(user_id)
         # a missing user is verified against a dummy hash so timing does not reveal existence
