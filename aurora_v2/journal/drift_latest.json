@@ -1,136 +1,136 @@
 {
-  "week": "2026-W51",
+  "week": "2026-W52",
   "status": "stable",
   "symbols": [
     {
       "symbol": "SPY",
-      "observations": 500,
+      "observations": 501,
       "features": {
         "ret_1d": {
-          "psi": 0.0086,
-          "ks": 0.0411,
+          "psi": 0.0076,
+          "ks": 0.0371,
           "ks_crit": 0.1458,
           "state": "stable"
         },
         "vol_20d": {
-          "psi": 0.0454,
-          "ks": 0.061,
+          "psi": 0.0496,
+          "ks": 0.0478,
           "ks_crit": 0.652,
           "state": "stable"
         },
         "atr_pct": {
-          "psi": 0.0383,
-          "ks": 0.0368,
+          "psi": 0.044,
+          "ks": 0.039,
           "ks_crit": 0.5455,
           "state": "stable"
         }
       },
       "state": "stable",
-      "psi_max": 0.0454
+      "psi_max": 0.0496
     },
     {
       "symbol": "GLD",
-      "observations": 500,
+      "observations": 501,
       "features": {
         "ret_1d": {
-          "psi": 0.0611,
-          "ks": 0.0657,
+          "psi": 0.0691,
+          "ks": 0.0736,
           "ks_crit": 0.1458,
           "state": "stable"
         },
         "vol_20d": {
-          "psi": 2.5479,
-          "ks": 0.3237,
+          "psi": 2.639,
+          "ks": 0.3397,
           "ks_crit": 0.652,
           "state": "stable"
         },
         "atr_pct": {
-          "psi": 2.6244,
-          "ks": 0.325,
+          "psi": 2.8124,
+          "ks": 0.341,
           "ks_crit": 0.5455,
           "state": "stable"
         }
       },
       "state": "stable",
-      "psi_max": 2.6244
+      "psi_max": 2.8124
     },
     {
       "symbol": "TLT",
-      "observations": 500,
+      "observations": 501,
       "features": {
         "ret_1d": {
-          "psi": 0.0336,
-          "ks": 0.0405,
+          "psi": 0.035,
+          "ks": 0.0447,
           "ks_crit": 0.1458,
           "state": "stable"
         },
         "vol_20d": {
-          "psi": 1.2278,
-          "ks": 0.1874,
+          "psi": 1.2175,
+          "ks": 0.1714,
           "ks_crit": 0.652,
           "state": "stable"
         },
         "atr_pct": {
-          "psi": 1.2997,
+          "psi": 1.2984,
           "ks": 0.2122,
           "ks_crit": 0.5455,
           "state": "stable"
         }
       },
       "state": "stable",
-      "psi_max": 1.2997
+      "psi_max": 1.2984
     },
     {
       "symbol": "EURUSD=X",
-      "observations": 517,
+      "observations": 516,
       "features": {
         "ret_1d": {
-          "psi": 0.0414,
-          "ks": 0.072,
+          "psi": 0.0415,
+          "ks": 0.068,
           "ks_crit": 0.1458,
           "state": "stable"
         },
         "vol_20d": {
-          "psi": 1.4652,
-          "ks": 0.2861,
+          "psi": 1.4305,
+          "ks": 0.2741,
           "ks_crit": 0.652,
           "state": "stable"
         },
         "atr_pct": {
-          "psi": 0.5793,
-          "ks": 0.262,
+          "psi": 0.5506,
+          "ks": 0.248,
           "ks_crit": 0.5455,
           "state": "stable"
         }
       },
       "state": "stable",
-      "psi_max": 1.4652
+      "psi_max": 1.4305
     },
     {
       "symbol": "BTC-USD",
-      "observations": 730,
+      "observations": 731,
       "features": {
         "ret_1d": {
-          "psi": 0.0139,
-          "ks": 0.034,
+          "psi": 0.0138,
+          "ks": 0.03,
           "ks_crit": 0.1458,
           "state": "stable"
         },
         "vol_20d": {
-          "psi": 0.0378,
-          "ks": 0.042,
+          "psi": 0.0428,
+          "ks": 0.056,
           "ks_crit": 0.652,
           "state": "stable"
         },
         "atr_pct": {
-          "psi": 0.1061,
+          "psi": 0.1077,
           "ks": 0.072,
           "ks_crit": 0.5455,
           "state": "stable"
         }
       },
       "state": "stable",
-      "psi_max": 0.1061
+      "psi_max": 0.1077
     }
   ],
   "gaps": [],
