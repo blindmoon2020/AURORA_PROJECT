@@ -25,25 +25,54 @@ def assessment_form(locale: str = i18n.DEFAULT_LOCALE) -> Dict[str, Any]:
             "dimensions": [{"key": d, "label": psy.DIMENSION_LABELS[d]} for d in psy.DIMENSIONS],
             "segments": [{"key": s.key, "label": s.label, "min": s.min_score,
                           "max": min(s.max_score, 100), "risk_cap": s.risk_asset_cap,
-                          "models": list(s.models)} for s in psy.SEGMENTS]}
+                          "models": list(s.models)} for s in psy.SEGMENTS],
+            "instrument_version": psy.INSTRUMENT_VERSION,
+            "consent_version": psy.CONSENT_VERSION,
+            "consent": {"required": True, "version": psy.CONSENT_VERSION,
+                        "text": psy.CONSENT_TEXT},
+            "validated": False}
 
 
-def assess(payload: Dict[str, Any]) -> Dict[str, Any]:
-    answers = payload.get("answers") or {}
-    if not isinstance(answers, dict):
-        raise ValueError("پاسخ‌ها باید به شکل شناسه‌پرسش → شماره گزینه باشند")
-    clean = {str(k): int(v) for k, v in answers.items()}
-    profile = psy.assess(clean)
+def _answers(payload: Dict[str, Any]) -> Any:
+    """Read the canonical ``answers`` key, tolerating the legacy ``psych_answers`` alias."""
+    if "answers" in payload and payload.get("answers") is not None:
+        answers = payload.get("answers")
+        legacy = payload.get("psych_answers")
+        if legacy not in (None, {}) and legacy != answers:
+            raise psy.AssessmentError(
+                "کلیدهای answers و psych_answers هر دو ارسال شده‌اند و یکسان نیستند",
+                psy.INVALID_ANSWER)
+        return answers
+    answers = payload.get("psych_answers")
+    return {} if answers is None else answers
+
+
+def _consent(payload: Dict[str, Any]) -> bool:
+    return payload.get("consent") is True
+
+
+def _assessment_payload(profile: psy.PsychProfile) -> Dict[str, Any]:
     return {
+        "validated": False,
+        "instrument_version": profile.instrument_version,
+        "consent_version": profile.consent_version,
+        "assessment_status": "REVIEW_REQUIRED" if profile.review_required else "RELEASED",
+        "review_required": profile.review_required,
+        "provisional": profile.review_required,
         "overall": profile.overall,
         "segment": profile.segment,
         "segment_label": profile.segment_label,
         "scores": profile.scores,
         "flags": list(profile.flags),
-        "consistency": profile.consistency,
-        "straight_lining": profile.straight_lining,
+        "response_spread": profile.response_spread,
+        "uniform_response": profile.uniform_response,
         "models": list(profile.models),
     }
+
+
+def assess(payload: Dict[str, Any]) -> Dict[str, Any]:
+    profile = psy.assess(_answers(payload), consent=_consent(payload))
+    return _assessment_payload(profile)
 
 
 def identity_check(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -60,10 +89,11 @@ def identity_check(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def proposal(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Segment -> named models -> detailed holdings in the client's own currency."""
-    answers = payload.get("answers") or {}
-    if not answers:
-        raise ValueError("برای پیشنهاد سبد، ارزیابی روان‌شناختی لازم است")
-    profile = psy.assess({str(k): int(v) for k, v in answers.items()})
+    profile = psy.assess(_answers(payload), consent=_consent(payload))
+    if profile.review_required:
+        raise psy.AssessmentError(
+            "الگوی پاسخ‌ها نیازمند بازبینی انسانی است؛ تا آن زمان سبدی پیشنهاد نمی‌شود",
+            psy.REVIEW_REQUIRED)
 
     capital = float(payload.get("capital") or 0.0)
     currency = str(payload.get("currency") or "USD").upper()
@@ -100,5 +130,8 @@ def proposal(payload: Dict[str, Any]) -> Dict[str, Any]:
         "currency_label": mdl.CURRENCIES[currency]["label"],
         "stablecoin_note": mdl.stablecoin_note(currency),
         "plans": plans,
+        "validated": False,
+        "instrument_version": profile.instrument_version,
+        "consent_version": profile.consent_version,
         "disclaimer": "پیشنهاد با دلیل است، نه وعده سود؛ هیچ بازدهی تضمین نمی‌شود",
     }

@@ -9,7 +9,11 @@ from aurora.web import mobile
 
 
 def brave_answers():
-    return {it.id: 3 for it in psy.ITEMS}
+    # high across every dimension but not a uniform grid of radios, so it is released
+    answers = {it.id: 3 for it in psy.ITEMS}
+    for item_id in ("q2", "q6", "q12"):
+        answers[item_id] = 2
+    return answers
 
 
 def risky_life():
@@ -28,7 +32,7 @@ class LifeTests(unittest.TestCase):
 
     def test_a_brave_client_with_a_house_deposit_is_downgraded(self):
         """The whole point of part 2: psychology says 90%, life says no."""
-        psych = psy.assess(brave_answers())
+        psych = psy.assess(brave_answers(), consent=True)
         out = psy_life.combine(psych, psy_life.assess_life(risky_life()))
         self.assertEqual(psych.segment, "aggressive")
         self.assertLess(out["effective_risk_cap"], 0.5)
@@ -36,7 +40,7 @@ class LifeTests(unittest.TestCase):
         self.assertTrue(any("نقدینگی" in f or "تعهد" in f for f in out["flags"]))
 
     def test_a_brave_client_with_a_comfortable_life_keeps_the_cap(self):
-        psych = psy.assess(brave_answers())
+        psych = psy.assess(brave_answers(), consent=True)
         life = psy_life.assess_life(calm_life())
         out = psy_life.combine(psych, life)
         self.assertEqual(life.risk_multiplier, 1.0)

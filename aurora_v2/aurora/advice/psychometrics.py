@@ -4,20 +4,60 @@ Why this replaces the 12-item version:
 
 * six dimensions instead of four, because "risk tolerance" alone cannot separate a client who
   panics at a 10% drawdown from one who panics at 30%;
-* reverse-scored items, so a client who answers everything at one end of the scale produces an
-  inconsistent profile instead of a clean score. Straight-lining is the most common failure of
-  retail questionnaires and the easiest to detect;
+* reverse-scored items and both polarities, so answering everything at one end of the scale does
+  not produce a clean score. A uniform response pattern is flagged for human review and no
+  portfolio model is released from it (P0-09);
+* all 24 items, an explicit consent flag and strict integer validation are required; a partial,
+  coerced or unconsented response sheet is refused with a stable machine-readable error code;
 * the segments are declared *in advance* (SEGMENTS below). The client is placed into a
   pre-existing bucket; the bucket is never invented after seeing the answers, which is how
-  suitability questionnaires quietly become sales tools.
+  suitability questionnaires quietly become sales tools;
+* the instrument self-reports ``validated=False`` until a validation study is published.
 
 Scores are 0-100 per dimension. Nothing here predicts returns: this measures the client, not
 the market, and the output is a constraint set plus a named model, never a promise.
 """
 from __future__ import annotations
 
+import statistics
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+# ---------------------------------------------------------------- contract
+# Bump these when the wording of items or the consent text changes. They travel with every
+# scored response so a stored result always says which instrument produced it.
+INSTRUMENT_VERSION = "2.1"
+CONSENT_VERSION = "1.0"
+
+# Stable, machine-readable reason codes. The HTTP layer returns them alongside the message.
+INCOMPLETE_ASSESSMENT = "INCOMPLETE_ASSESSMENT"
+INVALID_ANSWER = "INVALID_ANSWER"
+UNKNOWN_ITEM = "UNKNOWN_ITEM"
+CONSENT_REQUIRED = "CONSENT_REQUIRED"
+REVIEW_REQUIRED = "REVIEW_REQUIRED"
+
+# A response pattern that gives the same option to every item is treated as a uniform response.
+# It is NOT labelled careless or invalid: the result is simply not released until a human
+# reviews it (P0-09, AURORA_PROJECT execution plan v2).
+UNIFORM_RESPONSE = "UNIFORM_RESPONSE"
+
+
+class AssessmentError(ValueError):
+    """A refused assessment input. ``code`` is stable; ``str(exc)`` is the Persian message."""
+
+    def __init__(self, message: str, code: str = INVALID_ANSWER,
+                 details: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.details = details or {}
+
+    def to_dict(self) -> Dict[str, Any]:
+        out: Dict[str, Any] = {"error": self.message, "code": self.code}
+        if self.details:
+            out["details"] = self.details
+        return out
+
 
 # ---------------------------------------------------------------- dimensions
 RISK = "risk_tolerance"
@@ -127,6 +167,16 @@ def segment_for(score: float) -> Segment:
     return SEGMENTS[-1]
 
 
+CONSENT_TEXT = (
+    "با آگاهی از اینکه این پرسشنامه یک ابزار خودگزارشی برای تناسب‌سنجی است و "
+    "توصیه سرمایه‌گذاری یا تشخیص بالینی نیست، و با پذیرش اینکه نتیجه فقط پس از "
+    "بازبینی انسانی مبنای پیشنهاد سبد قرار می‌گیرد، پاسخ‌هایم را ثبت می‌کنم."
+)
+UNIFORM_RESPONSE_FLAG = (
+    "الگوی پاسخ‌ها یکنواخت است؛ نتیجه برای بازبینی انسانی نگه داشته شد و مدلی منتشر نشد"
+)
+
+
 @dataclass(frozen=True)
 class PsychProfile:
     scores: Dict[str, float]
@@ -134,9 +184,56 @@ class PsychProfile:
     segment: str
     segment_label: str
     flags: Tuple[str, ...]
-    consistency: float                 # 0..1, how internally consistent the answers were
-    straight_lining: bool
+    response_spread: float             # 0..1, normalised dispersion of the raw option indices
+    uniform_response: bool             # every item received the same raw option index
+    review_required: bool              # no model may be issued until a human reviews the result
     models: Tuple[str, ...] = field(default_factory=tuple)
+    item_count: int = 0
+    instrument_version: str = INSTRUMENT_VERSION
+    consent_version: str = CONSENT_VERSION
+    validated: bool = False            # the instrument has not been psychometrically validated yet
+
+
+def validate_answers(answers: Any, items: Sequence[Item] = ITEMS) -> Dict[str, int]:
+    """Return a clean ``item id -> option index`` map or raise a coded ``AssessmentError``.
+
+    The check is deliberately strict: every item is required, extra keys are refused, and
+    only real integers inside the option range are accepted. ``True`` is an ``int`` in Python,
+    so a bool is rejected explicitly; strings and floats are never coerced.
+    """
+    if not isinstance(answers, dict):
+        raise AssessmentError("پاسخ‌ها باید به شکل شیء «شناسه‌پرسش → شماره گزینه» باشند",
+                              INVALID_ANSWER)
+    expected = [it.id for it in items]
+    expected_set = set(expected)
+    unknown = [k for k in answers if k not in expected_set]
+    if unknown:
+        raise AssessmentError("شناسه پرسش ناشناخته است", UNKNOWN_ITEM,
+                              {"unknown": [str(k) for k in unknown]})
+
+    clean: Dict[str, int] = {}
+    invalid: List[Dict[str, Any]] = []
+    for it in items:
+        if it.id not in answers:
+            continue
+        value = answers[it.id]
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < len(it.options):
+            invalid.append({"item": it.id, "value_type": type(value).__name__})
+            continue
+        clean[it.id] = value
+    if invalid:
+        first = invalid[0]
+        raise AssessmentError(
+            f"پاسخ نامعتبر برای {first['item']}: فقط شماره گزینه (عدد صحیح) پذیرفته می‌شود",
+            INVALID_ANSWER, {"items": invalid})
+
+    missing = [item_id for item_id in expected if item_id not in clean]
+    if missing:
+        raise AssessmentError(
+            f"ارزیابی ناقص است؛ {len(missing)} پرسش بی‌پاسخ مانده است",
+            INCOMPLETE_ASSESSMENT,
+            {"missing": missing, "answered": len(clean), "required": len(expected)})
+    return clean
 
 
 def _dimension_score(items: Sequence[Item], answers: Dict[str, int], dim: str) -> Optional[float]:
@@ -145,26 +242,45 @@ def _dimension_score(items: Sequence[Item], answers: Dict[str, int], dim: str) -
         if it.dimension != dim or it.id not in answers:
             continue
         idx = answers[it.id]
-        if not isinstance(idx, int) or not 0 <= idx < len(it.options):
-            raise ValueError(f"پاسخ نامعتبر برای {it.id}: {idx!r}")
+        if isinstance(idx, bool) or not isinstance(idx, int) or not 0 <= idx < len(it.options):
+            raise AssessmentError(f"پاسخ نامعتبر برای {it.id}: {idx!r}", INVALID_ANSWER)
         value = (len(it.options) - 1 - idx) if it.reverse else idx
         vals.append(value / (len(it.options) - 1) * 100.0)
     return sum(vals) / len(vals) if vals else None
 
 
-def assess(answers: Dict[str, int], items: Sequence[Item] = ITEMS) -> PsychProfile:
-    """answers maps item id -> option index. Missing dimensions are reported, not invented."""
-    if not answers:
-        raise ValueError("پرسشنامه خالی است؛ بدون پاسخ نمی‌توان ارزیابی کرد")
+def _response_spread(items: Sequence[Item], clean: Dict[str, int]) -> Tuple[float, bool]:
+    """Dispersion of raw option positions on a 0..1 scale, independent of item wording.
+
+    A client who picks the same raw option for every item gets 0.0. Because reverse-keyed
+    items exist, that pattern produces a *mixed* trait profile rather than a clean one, which is
+    exactly why model release is blocked pending review. The value is descriptive only; it is
+    not a reliability or consistency score for the instrument.
+    """
+    positions = [clean[it.id] / (len(it.options) - 1) for it in items]
+    raw_indices = [clean[it.id] for it in items]
+    spread = min(1.0, statistics.pstdev(positions) / 0.5) if positions else 0.0
+    uniform = bool(raw_indices) and len(set(raw_indices)) == 1
+    return round(spread, 3), uniform
+
+
+def assess(answers: Dict[str, int], items: Sequence[Item] = ITEMS, *, consent: bool = False) -> PsychProfile:
+    """Score a complete, consented response sheet.
+
+    Raises ``AssessmentError`` (a ``ValueError``) with a stable ``code``:
+    ``CONSENT_REQUIRED``, ``INVALID_ANSWER``, ``UNKNOWN_ITEM`` or ``INCOMPLETE_ASSESSMENT``.
+    """
+    clean = validate_answers(answers, items)
+    if consent is not True:
+        raise AssessmentError(
+            "رضایت آگاهانه برای انجام ارزیابی لازم است", CONSENT_REQUIRED,
+            {"consent_version": CONSENT_VERSION})
 
     scores: Dict[str, float] = {}
     for dim in DIMENSIONS:
-        value = _dimension_score(items, answers, dim)
+        value = _dimension_score(items, clean, dim)
         if value is not None:
             scores[dim] = round(value, 1)
-
-    if RISK not in scores:
-        raise ValueError("پاسخ‌های بخش تحمل ریسک برای ارزیابی لازم است")
 
     # overall: risk appetite carries the most weight, but a low discipline or a very high loss
     # aversion pulls the client down, because those are what actually break a plan in a drawdown
@@ -197,18 +313,18 @@ def assess(answers: Dict[str, int], items: Sequence[Item] = ITEMS) -> PsychProfi
     overall = max(0.0, min(100.0, overall - penalties))
     seg = segment_for(overall)
 
-    # consistency: how far the answers sit from a single straight line of behaviour
-    per_item = [answers.get(it.id) for it in items if it.id in answers]
-    spread = (max(per_item) - min(per_item)) if per_item else 0
-    consistency = round(min(1.0, spread / 3.0), 2)
-    straight = bool(per_item) and spread == 0
-
-    if straight:
-        flags.append("همه پاسخ‌ها یکسان: پرسشنامه با دقت پر نشده است")
+    response_spread, uniform = _response_spread(items, clean)
+    review_required = uniform
+    if review_required:
+        flags.append(UNIFORM_RESPONSE_FLAG)
 
     return PsychProfile(scores=scores, overall=round(overall, 1), segment=seg.key,
-                        segment_label=seg.label, flags=tuple(flags), consistency=consistency,
-                        straight_lining=straight, models=seg.models)
+                        segment_label=seg.label, flags=tuple(flags),
+                        response_spread=response_spread, uniform_response=uniform,
+                        review_required=review_required,
+                        models=() if review_required else seg.models,
+                        item_count=len(items), instrument_version=INSTRUMENT_VERSION,
+                        consent_version=CONSENT_VERSION, validated=False)
 
 
 def questionnaire_payload() -> List[dict]:

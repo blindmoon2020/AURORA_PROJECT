@@ -83,6 +83,10 @@ def combine(psych: psy.PsychProfile, life_profile: LifeProfile) -> Dict[str, obj
     """The published cap is the tighter of the two: psychology says what he can stand, life says
     what he can afford. A high-tolerance client with a house deposit due in a year is a cautious
     client, and the platform must say so instead of flattering him."""
+    if getattr(psych, "review_required", False) or not psych.models:
+        raise psy.AssessmentError(
+            "پروفایل روان‌شناختی در انتظار بازبینی انسانی است؛ سقف ریسک منتشر نمی‌شود",
+            psy.REVIEW_REQUIRED)
     base = psy.segment_for(psych.overall)
     effective_cap = round(base.risk_asset_cap * life_profile.risk_multiplier, 3)
     tightened = effective_cap < base.risk_asset_cap - 1e-9
