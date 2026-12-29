@@ -8,6 +8,8 @@ Provenance, per subpackage:
   markets/     aurora-quant-platform (intermarket, stress, portfolio models, journal, plugins)
   experimental/quarantined heuristics; never on a decision path
   suitability.py  AURORA-CAPITAL- (classification model, rewritten)
+  suitability_governance.py  NEXORA pattern, re-implemented (policy/consent/evidence gate,
+                             human review, appeals, hash-linked ledger; no authority granted)
 
 Every module here is standard-library only, so the trunk keeps its zero-dependency core.
 """
