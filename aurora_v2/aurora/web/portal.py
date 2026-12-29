@@ -68,6 +68,7 @@ const fail = (e) => { el('err').textContent = e.message || String(e); };
 async function boot() {
   try {
     const form = await api('/api/assessment');
+    if (form.consent && form.consent.text) el('consentText').textContent = form.consent.text;
     el('psych').innerHTML = form.items.map((it) => `
       <div class="q"><p>${it.text}</p>
         <div class="opts">${it.options.map((o, i) =>
@@ -85,9 +86,16 @@ async function step1() {
       if (!pick) throw new Error('هر پرسش باید پاسخ داشته باشد');
       answers[pick.name] = Number(pick.value);
     }
-    const out = await api('/api/assess', { psych_answers: answers });
+    if (!el('consent').checked) throw new Error('رضایت آگاهانه برای ارزیابی لازم است');
+    const out = await api('/api/assess', { answers: answers, consent: true });
     S.psych = answers; S.segment = out.segment;
-    el('res1').innerHTML = `<p><b>${out.segment_title}</b> · ${out.overall}/100</p>
+    if (out.review_required) {
+      el('res1').innerHTML = `<p><b>در انتظار بازبینی انسانی</b></p>
+        <p class="muted">${(out.flags || []).join(' · ')}</p>`;
+      el('kyc').style.display = 'none';
+      return;
+    }
+    el('res1').innerHTML = `<p><b>${out.segment_label}</b> · ${out.overall}/100</p>
       <p class="muted">${(out.flags || []).join(' · ') || 'بدون نشانه رفتاری'}</p>`;
     el('kyc').style.display = '';
   } catch (e) { fail(e); }
@@ -110,16 +118,22 @@ async function step2() {
 
 async function step3() {
   try {
-    const out = await api('/api/proposal', { psych_answers: S.psych,
+    const out = await api('/api/proposal', { answers: S.psych, consent: true,
       capital: Number(el('capital').value), currency: el('currency').value });
-    el('res3').innerHTML = out.plans.map((p) => `
-      <div class="card"><h2>${p.title} ${p.recommended ? '<span class="pill">پیشنهاد ما</span>' : ''}</h2>
-        <p class="muted">${p.notes.join(' · ')}</p>
+    if (!out.plans || !out.plans.length) {
+      el('res3').innerHTML = '<div class="card">برای این پاسخ‌ها مدلی منتشر نشد؛ نتیجه در انتظار بازبینی انسانی است.</div>';
+      return;
+    }
+    el('res3').innerHTML = out.plans.map((p, idx) => `
+      <div class="card"><h2>${p.label} ${idx === 0 ? '<span class="pill">پیشنهاد ما</span>' : ''}</h2>
+        <p class="muted">${p.summary}</p>
+        <p class="muted">${(p.notes || []).join(' · ')}</p>
         <table><thead><tr><th>دارایی</th><th>وزن</th><th>مبلغ</th></tr></thead><tbody>
-        ${Object.entries(p.weights).map(([k, v]) =>
-          `<tr><td>${k}</td><td>${(v * 100).toFixed(1)}%</td>
-           <td>${(v * p.capital).toLocaleString('fa-IR')} ${p.currency}</td></tr>`).join('')}
-        </tbody></table></div>`).join('');
+        ${(p.holdings || []).map((h) =>
+          `<tr><td>${h.name} (${h.symbol})</td><td>${(h.weight * 100).toFixed(1)}%</td>
+           <td>${Number(h.notional).toLocaleString('fa-IR')} ${out.currency}</td></tr>`).join('')}
+        </tbody></table>
+        ${(p.gaps || []).length ? `<p class="muted">${p.gaps.join(' · ')}</p>` : ''}</div>`).join('');
   } catch (e) { fail(e); }
 }
 
@@ -171,6 +185,9 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
   <section class="card"><h2>۱ · ارزیابی روانشناسی</h2>
     <p class="muted">پیش از هر پیشنهاد، ارزیابی گرفته می‌شود. پاسخ‌ها دسته شما را تعیین می‌کنند.</p>
     <div id="psych"></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin:14px 0">
+      <input type="checkbox" id="consent" style="margin-top:6px">
+      <span><span id="consentText">با آگاهی از اینکه این ابزار خودگزارشی است و توصیه سرمایه‌گذاری یا تشخیص بالینی نیست، پاسخ‌هایم را ثبت می‌کنم.</span></span></label>
     <div id="res1" class="card" style="background:#0e141c"></div>
     <button onclick="step1()">ثبت ارزیابی</button>
   </section>

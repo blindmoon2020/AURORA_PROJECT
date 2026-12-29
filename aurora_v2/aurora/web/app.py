@@ -39,7 +39,7 @@ SECURITY_HEADERS: Dict[str, str] = {
     "Cache-Control": "no-store",
 }
 
-PUBLIC_PATHS = {"/health", "/", "/login", "/api/questionnaire", "/api/login",
+PUBLIC_PATHS = {"/health", "/", "/login", "/api/login",
                 "/api/register", "/openapi.json"}
 
 
@@ -157,6 +157,14 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         return Response(200, portal.render(),
                         {"Content-Type": "text/html; charset=utf-8"}).with_security()
 
+    # The legacy 12-item / 4-dimension questionnaire is no longer a public surface (P0-09).
+    # It is kept out of the router with an explicit retirement response instead of silently
+    # serving a second, divergent instrument next to the canonical 24-item psychometrics.
+    if path == "/api/questionnaire":
+        return _json(410, {"error": "این پرسشنامه بازنشسته شد؛ از /api/assessment استفاده کنید",
+                           "code": "ENDPOINT_RETIRED",
+                           "successor": "/api/assessment"}).with_security()
+
     if path not in PUBLIC_PATHS:
         token = headers.get("authorization", "") or _cookie_token(headers)
         if token.lower().startswith("bearer "):
@@ -167,9 +175,6 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
             auth.authenticate(token)
         except PermissionError:
             return _json(401, {"error": "نشست نامعتبر یا منقضی است"}).with_security()
-
-    if method == "GET" and path == "/api/questionnaire":
-        return _json(200, api.questionnaire()).with_security()
 
     if method == "GET" and path.startswith("/api/venue/"):
         symbol = path.rsplit("/", 1)[-1]
@@ -246,8 +251,13 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
                    "/api/proposal": onboarding_api.proposal}[path]
         try:
             return _json(200, handler(payload)).with_security()
-        except (ValueError, KeyError, TypeError) as exc:
-            return _json(400, {"error": str(exc)}).with_security()
+        except Exception as exc:
+            code = getattr(exc, "code", None)
+            if isinstance(exc, ValueError) and code and hasattr(exc, "to_dict"):
+                return _json(422, exc.to_dict()).with_security()
+            if isinstance(exc, (ValueError, KeyError, TypeError)):
+                return _json(400, {"error": str(exc)}).with_security()
+            raise
 
     if method == "GET" and path.split("?")[0] == "/journal":
         from aurora.web import i18n
@@ -380,7 +390,12 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
             return _json(400, {"error": "بدنه درخواست باید شیء JSON باشد"}).with_security()
         try:
             result = api.onboard(payload) if path.endswith("onboard") else api.rebalance(payload)
-            return _json(200, result).with_security()
+            response = _json(200, result).with_security()
+            # Legacy 7-question surface: kept temporarily for existing integrators, retired from
+            # the canonical journey. New clients use /api/assessment, /api/assess, /api/proposal.
+            response.headers["Deprecation"] = "true"
+            response.headers["Link"] = '</api/assessment>; rel="successor-version"'
+            return response
         except (ValueError, KeyError) as exc:
             return _json(400, {"error": str(exc)}).with_security()
 

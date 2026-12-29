@@ -99,7 +99,13 @@ class Proposal:
 
 
 def propose(profile: psy.PsychProfile, risk_scale: float = 1.0) -> List[Proposal]:
-    """Every segment gets its default model plus alternatives, all capped by the segment."""
+    """Every released segment gets its default model plus alternatives, capped by the segment.
+
+    A profile that is flagged ``review_required`` (for example a uniform response pattern) or that
+    carries no released models yields an empty list: no portfolio is proposed from it.
+    """
+    if getattr(profile, "review_required", False) or not profile.models:
+        return []
     seg = psy.segment_for(profile.overall)
     out: List[Proposal] = []
     for key in seg.models:

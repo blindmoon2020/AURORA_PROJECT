@@ -17,6 +17,12 @@ def answers_all(index: int) -> dict:
     return {it.id: index for it in psy.ITEMS}
 
 
+def mixed_answers() -> dict:
+    """A complete, non-uniform response sheet (not a screen of identical radios)."""
+    pattern = (3, 2, 3, 1, 3, 2, 3, 3, 2, 3, 1, 3, 2, 3, 3, 2, 3, 1, 2, 3, 2, 3, 1, 3)
+    return {it.id: pattern[i % len(pattern)] for i, it in enumerate(psy.ITEMS)}
+
+
 class PsychometricsTests(unittest.TestCase):
     def test_the_instrument_covers_six_dimensions(self):
         self.assertEqual(len(psy.DIMENSIONS), 6)
@@ -32,37 +38,45 @@ class PsychometricsTests(unittest.TestCase):
         self.assertEqual(len(psy.SEGMENTS), 5)
 
     def test_a_cautious_client_lands_in_a_lower_segment_than_an_aggressive_one(self):
-        low = psy.assess(answers_all(0))
-        high = psy.assess(answers_all(3))
+        low = psy.assess(answers_all(0), consent=True)
+        high = psy.assess(answers_all(3), consent=True)
         self.assertLess(low.overall, high.overall)
         self.assertEqual(low.segment, "preservation")
         self.assertEqual(high.segment, "aggressive")
+        self.assertTrue(low.review_required and high.review_required)
+        self.assertEqual(low.models, ())
+        self.assertEqual(high.models, ())
 
-    def test_straight_lining_is_detected_and_flagged(self):
-        prof = psy.assess(answers_all(2))
-        self.assertTrue(prof.straight_lining)
-        self.assertEqual(prof.consistency, 0.0)
-        self.assertTrue(any("یکسان" in f for f in prof.flags))
+    def test_straight_lining_is_flagged_for_review_without_a_model(self):
+        prof = psy.assess(answers_all(2), consent=True)
+        self.assertTrue(prof.uniform_response)
+        self.assertTrue(prof.review_required)
+        self.assertEqual(prof.response_spread, 0.0)
+        self.assertEqual(prof.models, ())
+        self.assertTrue(any("یکنواخت" in f for f in prof.flags))
+        self.assertFalse(any("با دقت" in f for f in prof.flags))
 
     def test_loss_aversion_with_high_appetite_carries_a_penalty_and_a_flag(self):
-        answers = answers_all(2)
+        answers = mixed_answers()
         for it in psy.ITEMS:
             if it.dimension == psy.RISK:
                 answers[it.id] = 3
             if it.dimension == psy.LOSS:
                 answers[it.id] = 0          # option 0 = most loss-averse
-        prof = psy.assess(answers)
+        prof = psy.assess(answers, consent=True)
+        self.assertFalse(prof.review_required)
         self.assertTrue(any("زیان‌گریزی" in f for f in prof.flags))
-        naive = psy.assess({k: (3 if k.startswith("q") else v) for k, v in answers.items()})
         self.assertLessEqual(prof.overall, 100.0)
 
     def test_an_invalid_answer_index_raises_rather_than_defaulting(self):
-        with self.assertRaises(ValueError):
-            psy.assess({"q1": 9})
+        with self.assertRaises(ValueError) as ctx:
+            psy.assess({**mixed_answers(), "q1": 9}, consent=True)
+        self.assertEqual(ctx.exception.code, psy.INVALID_ANSWER)
 
     def test_a_missing_risk_section_raises(self):
-        with self.assertRaises(ValueError):
-            psy.assess({"q4": 1})
+        with self.assertRaises(ValueError) as ctx:
+            psy.assess({"q4": 1}, consent=True)
+        self.assertEqual(ctx.exception.code, psy.INCOMPLETE_ASSESSMENT)
 
     def test_questionnaire_payload_is_json_ready(self):
         payload = psy.questionnaire_payload()
@@ -84,7 +98,8 @@ class ModelTests(unittest.TestCase):
         for seg in psy.SEGMENTS:
             prof = psy.PsychProfile(scores={}, overall=(seg.min_score + seg.max_score) / 2,
                                     segment=seg.key, segment_label=seg.label, flags=(),
-                                    consistency=1.0, straight_lining=False, models=seg.models)
+                                    response_spread=0.5, uniform_response=False,
+                                    review_required=False, models=seg.models)
             for prop in mdl.propose(prof):
                 risky = sum(prop.weights.get(k, 0.0) for k in mdl.RISK_ASSETS)
                 self.assertLessEqual(risky, seg.risk_asset_cap + 1e-6,
@@ -281,28 +296,30 @@ class OnboardingApiTests(unittest.TestCase):
 
     def test_proposal_returns_several_named_models_with_holdings(self):
         from aurora.web import onboarding_api as oa
-        answers = {it.id: 2 for it in psy.ITEMS}
-        out = oa.proposal({"answers": answers, "capital": 1_000_000_000, "currency": "IRR"})
+        out = oa.proposal({"answers": mixed_answers(), "consent": True,
+                           "capital": 1_000_000_000, "currency": "IRR"})
         self.assertGreaterEqual(len(out["plans"]), 2)
         self.assertEqual(out["currency"], "IRR")
         self.assertTrue(all(p["holdings"] for p in out["plans"]))
+        self.assertIs(out["validated"], False)
 
     def test_a_proposal_without_an_assessment_is_refused(self):
         from aurora.web import onboarding_api as oa
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError) as ctx:
             oa.proposal({"capital": 1000, "currency": "USD"})
+        self.assertEqual(ctx.exception.code, psy.INCOMPLETE_ASSESSMENT)
 
     def test_zero_capital_is_refused(self):
         from aurora.web import onboarding_api as oa
-        answers = {it.id: 2 for it in psy.ITEMS}
         with self.assertRaises(ValueError):
-            oa.proposal({"answers": answers, "capital": 0, "currency": "USD"})
+            oa.proposal({"answers": mixed_answers(), "consent": True,
+                         "capital": 0, "currency": "USD"})
 
     def test_an_unsupported_currency_is_refused(self):
         from aurora.web import onboarding_api as oa
-        answers = {it.id: 2 for it in psy.ITEMS}
         with self.assertRaises(ValueError):
-            oa.proposal({"answers": answers, "capital": 10, "currency": "XYZ"})
+            oa.proposal({"answers": mixed_answers(), "consent": True,
+                         "capital": 10, "currency": "XYZ"})
 
     def test_identity_endpoint_reports_the_vault_state(self):
         from aurora.web import onboarding_api as oa

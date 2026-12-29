@@ -13,7 +13,6 @@ from typing import Any, Dict, List
 ROUTES: Dict[str, tuple] = {
     "/health": (["get"], False, "Liveness and version"),
     "/api/languages": (["get"], False, "Supported locales"),
-    "/api/questionnaire": (["get"], False, "Psychology and life questionnaire"),
     "/api/register": (["post"], False, "Create a client account"),
     "/api/login": (["post"], False, "Sign in, sets an HttpOnly session cookie"),
     "/api/logout": (["post"], True, "End the session"),
