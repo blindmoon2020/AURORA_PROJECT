@@ -19,6 +19,7 @@ ROUTES: Dict[str, tuple] = {
     "/api/assess": (["post"], True, "Score answers into a segment"),
     "/api/identity": (["post"], True, "KYC checks and level"),
     "/api/proposal": (["post"], True, "Model portfolios sized to capital"),
+    "/api/suitability/precheck": (["post"], True, "Psychometric score + fail-closed suitability governance precheck (opens human review only; never authorises allocation)"),
     "/api/balance-sheet": (["post"], True, "Assets, needs and investable capital"),
     "/api/portfolio": (["get"], True, "Current holdings and weights"),
     "/api/order": (["post"], True, "Submit an order through the broker router"),

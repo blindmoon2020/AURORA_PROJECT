@@ -1,4 +1,4 @@
-"""The client-facing endpoints: assessment, identity, proposal, languages.
+"""The client-facing endpoints: assessment, identity, proposal, languages, suitability precheck.
 
 Kept apart from `api.py` so the onboarding surface can grow without touching the read-only
 status surface. Every function returns JSON-ready dicts and raises on bad input; the HTTP layer
@@ -13,6 +13,7 @@ from aurora.advice import models as mdl
 from aurora.advice import psychometrics as psy
 from aurora.saas import kyc, vault
 from aurora.web import i18n
+from aurora.web import suitability_precheck as _suitability_precheck
 
 
 def languages() -> Dict[str, Any]:
@@ -73,6 +74,18 @@ def _assessment_payload(profile: psy.PsychProfile) -> Dict[str, Any]:
 def assess(payload: Dict[str, Any]) -> Dict[str, Any]:
     profile = psy.assess(_answers(payload), consent=_consent(payload))
     return _assessment_payload(profile)
+
+
+def suitability_precheck(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Score the psychometric answers, then run the fail-closed suitability gate.
+
+    The payload needs the usual ``answers``/``consent`` plus a ``suitability`` package
+    (policy revisions, consent grant, evidence, assertions, scope and timestamps). A clean
+    result only opens a human-review case; it never authorises a recommendation, allocation
+    or execution. The psychometric review flag and the governance gate are reported together.
+    """
+    profile = psy.assess(_answers(payload), consent=_consent(payload))
+    return _suitability_precheck.run_precheck(profile, payload)
 
 
 def identity_check(payload: Dict[str, Any]) -> Dict[str, Any]:
