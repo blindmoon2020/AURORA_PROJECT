@@ -1,6 +1,6 @@
 # حکمرانی صلاحیت‌سنجی — دروازه سیاست، رضایت، شواهد و بازبینی انسانی
 
-> **وضعیت:** کتابخانه دامنه‌ای خالص (stdlib، حافظه‌ای) + تست واحد. هنوز به API، پایگاه‌داده یا پورتال وصل نشده و برای داده واقعی مشتری مجاز نیست.
+> **وضعیت:** کتابخانه دامنه‌ای خالص (stdlib، حافظه‌ای) + تست واحد، و متصل‌شده به جریان آنبوردینگ از طریق `POST /api/suitability/precheck`. هنوز پایگاه‌داده پایدار، احراز هویت واقعی بازبین یا رابط کاربری اختصاصی ندارد و برای داده واقعی مشتری مجاز نیست.
 > **منشأ الگو:** `NEXORA` (کامیت `3669c79a84afb556e61e5a98fdb3897785e64f8f`، مستند `docs/P3_SUITABILITY_GOVERNANCE_AND_EVIDENCE_DESIGN.md` و بسته `src/nexora/suitability/`). NEXORA مجوزنامه ندارد؛ بنابراین فقط **الگو** بازپیاده‌سازی شده و هیچ کدی کپی نشده است. جزئیات در `docs/DONOR_PROVENANCE.md`.
 
 ## چه مشکلی را حل می‌کند
@@ -65,22 +65,59 @@ fresh = sg.open_rereview(appealed, case_id="case-2", opened_by="advisor-2", at=n
 | `ReviewCase`, `record_verdict`, `file_appeal`, `open_rereview` | جدایی وظایف: سازنده/ویرایشگر شواهد/بازبین ممنوع‌شده نمی‌توانند رأی دهند؛ رأی اول حفظ می‌شود؛ بازبینی مجدد بازبین قبلی را ممنوع می‌کند. |
 | `LedgerEvent`, `append_ledger_event`, `verify_ledger` | زنجیره hash-linked مقید به مستأجر با شناسه یکتا، زمان نزولی‌نبودن و تشخیص دست‌کاری. |
 
+## اتصال به جریان آنبوردینگ — `POST /api/suitability/precheck`
+
+مسیر جدید در `aurora/web/app.py` ثبت شده، در `aurora/web/openapi.py` مستند است و منطق آن در `aurora/web/onboarding_api.py` (تابع `suitability_precheck`) و `aurora/web/suitability_precheck.py` (مرز JSON و نگاشت به ماژول حکمرانی) قرار دارد:
+
+1. پاسخ‌های روان‌سنجی با همان قواعد سخت‌گیرانه P0-09 (`psychometrics.assess`) و رضایت آگاهانه امتیازدهی می‌شوند.
+2. بسته `suitability` (سیاست‌ها، رضایت حکمرانی، شواهد، ادعاها، دامنه و زمان‌ها) با تجزیهٔ سخت‌گیرانه به dataclassهای `suitability_governance` تبدیل می‌شود؛ نوع اشتباه، فیلد غایب، زمان بدون منطقه زمانی، شناسه شواهد تکراری یا ارجاع ادعا به شواهد ناموجود ⇒ خطای 400 (و خطای روان‌سنجی ⇒ 422 با کد).
+3. دروازه اجرا می‌شود و نتیجه به شکل JSON برمی‌گردد:
+
+```json
+{
+  "validated": false,
+  "outcome": "pending_human_review | conflict_requires_review | blocked_*",
+  "blocked": false,
+  "human_review_required": true,
+  "next_step": "route_to_human_review | resolve_blockers",
+  "reasons": ["automated_gates_passed_human_review_required"],
+  "gate_reasons": ["automated_gates_passed_human_review_required"],
+  "policy": {"id": "pol-1", "version": "1.0"},
+  "evidence_ids": ["ev-1"],
+  "review_case": {"case_id": "case-1", "stage": "open", "opened_by": "advisor-1", "opened_at": "..."},
+  "ledger": {"verified": true, "events": 1, "head_digest": "<sha256>"},
+  "psychometric": {"validated": false, "assessment_status": "RELEASED | REVIEW_REQUIRED",
+                    "review_required": false, "uniform_response": false, "models": []},
+  "authority": {"investment_recommendation": false, "allocation_authorized": false,
+                "execution_authorized": false},
+  "disclaimer": "..."
+}
+```
+
+نکات اتصال:
+- پرچم `review_required` روان‌سنجی (پاسخ یکنواخت) هرگز دروازه را دور نمی‌زند؛ فقط به‌عنوان `psychometric_pattern_requires_human_review` به `reasons` اضافه می‌شود و `gate_reasons` دست‌نخورده می‌ماند.
+- `gate_reasons` و `ledger.head_digest` از همان ارزیابی مهروموم‌شده می‌آیند؛ `authority` همیشه از پرچم‌های `SuitabilityAssessment` کپی می‌شود و ورودی کاربر نمی‌تواند آن را تغییر دهد.
+- اگر `document_sha256` سیاست فرستاده نشود از `document_text` محاسبه می‌شود؛ اگر فرستاده شود باید دقیقاً منطبق باشد.
+- این مسیر **فقط پیش‌بررسی** است؛ `proposal` فعلی را مجبور به عبور از دروازه نکرده‌ایم تا جریان آموزشی موجود نشکند. اجرای اجباری دروازه روی `proposal`/تخصیص، پس از تصویب سیاست واقعی و پایدارسازی دفتر کل، گام بعدی است.
+
 ## مرزها و آنچه ادعا نمی‌شود
 
 - **ذخیره‌سازی:** دفتر کل در حافظه است؛ نه امضای دیجیتال، نه timestamp معتبر، نه لنگر بیرونی. ذخیره‌سازی پایدار append-only و لنگر بیرونی بخشی از P0-04/P1-01 است.
-- **احراز هویت:** شناسه بازبین/نقش/امضای سیاست متادیتای توصیفی است؛ این ماژول بازبین را احراز هویت نمی‌کند.
+- **احراز هویت:** شناسه بازبین/نقش/امضای سیاست متادیتای توصیفی است؛ این ماژول بازبین را احراز هویت نمی‌کند. مسیر HTTP با نشست کاربر احراز هویت‌شده محافظت می‌شود، اما هویت بازبین حکمرانی را تأیید نمی‌کند.
 - **داده واقعی:** فقط با داده مصنوعی تست شده؛ ورود داده واقعی مشتری تا امضای حقوقی/رضایت و تکمیل P0-04/P0-05 مجاز نیست.
 - **اعتبار روان‌سنجی:** خروجی این ماژول هیچ ادعایی درباره اعتبار ابزار روان‌سنجی (P1-08) نمی‌کند.
-- **تخصیص:** این ماژول تخصیص نمی‌سازد و جای دروازه ریسک (`aurora/institutional/risk/`) را نمی‌گیرد؛ آن دروازه همچنان می‌تواند وتو کند.
-- **یکپارچه‌سازی بعدی:** اتصال به API/persistence و اتصال خروجی `review_required` روان‌سنجی (P0-09) به این دروازه در گام بعدی و پس از تصمیم مالک انجام می‌شود.
+- **تخصیص:** این ماژول تخصیص نمی‌سازد و جای دروازه ریسک (`aurora/institutional/risk/`) را نمی‌گیرد؛ آن دروازه همچنان می‌تواند وتو کند. خروجی موفق فقط پرونده بازبینی انسانی باز می‌کند.
+- **اجرای اجباری روی `proposal`:** هنوز انجام نشده؛ `proposal` فعلی با همان رفتار P0-09 کار می‌کند و پیش‌بررسی حکمرانی یک مسیر جداگانه است.
 
 ## تست‌ها
 
-`tests/test_suitability_governance.py` — ۶۳ تست واحد روی Python 3.15 (ویندوز) و انتظار سبز روی 3.10–3.12 در CI. پوشش: دفتر کل (۹)، سیاست (۱۲)، رضایت (۶)، شواهد (۹)، تعارض (۵)، ارزیابی (۱۲)، بازبینی/تجدیدنظر (۱۰).
+- `tests/test_suitability_governance.py` — ۶۳ تست واحد (دفتر کل ۹، سیاست ۱۲، رضایت ۶، شواهد ۹، تعارض ۵، ارزیابی ۱۲، بازبینی/تجدیدنظر ۱۰).
+- `tests/test_suitability_onboarding.py` — ۲۷ تست واحد برای پل آنبوردینگ (مسیر موفق، پاسخ یکنواخت، بلوک‌های سیاست/رضایت/شواهد/کهنگی، تعارض، اعتبارسنجی مرز JSON، مسیر HTTP و OpenAPI).
+- هر دو روی Python 3.15 (ویندوز) اجرا و سبز شدند: `Ran 115 tests ... OK` همراه با `tests.test_psychometrics_hardening`؛ انتظار سبز روی 3.10–3.12 در CI.
 
 اجرای محلی:
 
 ```bash
 cd aurora_v2
-py -3 -m unittest tests.test_suitability_governance -v
+py -3 -m unittest tests.test_suitability_governance tests.test_suitability_onboarding tests.test_psychometrics_hardening -v
 ```

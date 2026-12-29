@@ -238,7 +238,8 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         from aurora.web import onboarding_api
         return _json(200, onboarding_api.assessment_form()).with_security()
 
-    if method == "POST" and path in ("/api/assess", "/api/identity", "/api/proposal"):
+    if method == "POST" and path in ("/api/assess", "/api/identity", "/api/proposal",
+                                     "/api/suitability/precheck"):
         from aurora.web import onboarding_api
         try:
             payload = json.loads(body or "{}")
@@ -248,7 +249,8 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
             return _json(400, {"error": "بدنه درخواست باید شیء JSON باشد"}).with_security()
         handler = {"/api/assess": onboarding_api.assess,
                    "/api/identity": onboarding_api.identity_check,
-                   "/api/proposal": onboarding_api.proposal}[path]
+                   "/api/proposal": onboarding_api.proposal,
+                   "/api/suitability/precheck": onboarding_api.suitability_precheck}[path]
         try:
             return _json(200, handler(payload)).with_security()
         except Exception as exc:
