@@ -76,16 +76,19 @@ def assess(payload: Dict[str, Any]) -> Dict[str, Any]:
     return _assessment_payload(profile)
 
 
-def suitability_precheck(payload: Dict[str, Any]) -> Dict[str, Any]:
+def suitability_precheck(payload: Dict[str, Any], *, store: Any = None) -> Dict[str, Any]:
     """Score the psychometric answers, then run the fail-closed suitability gate.
 
     The payload needs the usual ``answers``/``consent`` plus a ``suitability`` package
     (policy revisions, consent grant, evidence, assertions, scope and timestamps). A clean
     result only opens a human-review case; it never authorises a recommendation, allocation
     or execution. The psychometric review flag and the governance gate are reported together.
+
+    With a durable ``store`` the assessment is appended to the tenant's stored chain before
+    the result is returned.
     """
     profile = psy.assess(_answers(payload), consent=_consent(payload))
-    return _suitability_precheck.run_precheck(profile, payload)
+    return _suitability_precheck.run_precheck(profile, payload, store=store)
 
 
 def identity_check(payload: Dict[str, Any]) -> Dict[str, Any]:

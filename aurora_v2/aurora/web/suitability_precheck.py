@@ -248,11 +248,24 @@ def project(profile: psy.PsychProfile, result: sg.SuitabilityAssessment) -> Dict
     }
 
 
-def run_precheck(profile: psy.PsychProfile, payload: Mapping[str, Any]) -> Dict[str, Any]:
+def run_precheck(
+    profile: psy.PsychProfile,
+    payload: Mapping[str, Any],
+    *,
+    store: Any = None,
+) -> Dict[str, Any]:
     """Validate the governance package, run the gate and return the JSON result.
 
     ``profile`` is the already-scored psychometric profile (P0-09). ``payload`` is
     the full onboarding request and must carry a ``suitability`` object.
+
+    When a durable ``store`` (``DurableSuitabilityLedger``) is supplied, any
+    chain already stored for ``(tenant, assessment_id)`` is verified *before*
+    the gate runs (a corrupt store fails closed), the fresh sealed assessment
+    for this request is then appended atomically, and the returned ledger block
+    reports the durable checkpoint. Replaying the exact same request is
+    idempotent; reusing an assessment id with different content is a conflict.
+    Without a store the behaviour is the original in-memory precheck.
     """
     if not isinstance(payload, dict):
         raise ValueError("بدنه درخواست باید شیء JSON باشد")
@@ -303,9 +316,22 @@ def run_precheck(profile: psy.PsychProfile, payload: Mapping[str, Any]) -> Dict[
             value=_req(item, "value", aw),
         ))
 
+    tenant = _req(raw, "tenant", where)
+    assessment_id = _req(raw, "assessment_id", where)
+    if store is not None:
+        if not isinstance(tenant, str) or not tenant.strip():
+            raise ValueError(f"{where}.tenant باید رشته غیرخالی باشد")
+        if not isinstance(assessment_id, str) or not assessment_id.strip():
+            raise ValueError(f"{where}.assessment_id باید رشته غیرخالی باشد")
+        # Fail closed before running the gate: a stored chain that no longer
+        # verifies must never produce a response. The fresh assessment is then
+        # evaluated with its own sealed ledger; ``persist`` below accepts it only
+        # when it equals the stored chain (idempotent retry) or extends it.
+        store.load_verified_chain(tenant, assessment_id)
+
     result = sg.evaluate_suitability(
-        assessment_id=_req(raw, "assessment_id", where),
-        tenant=_req(raw, "tenant", where),
+        assessment_id=assessment_id,
+        tenant=tenant,
         subject=_req(raw, "subject", where),
         purpose=_req(raw, "purpose", where),
         policy_id=_req(raw, "policy_id", where),
@@ -321,7 +347,18 @@ def run_precheck(profile: psy.PsychProfile, payload: Mapping[str, Any]) -> Dict[
         actor=_req(raw, "actor", where),
         max_age=_max_age(raw, where),
     )
-    return project(profile, result)
+    out = project(profile, result)
+    if store is not None:
+        checkpoint = store.persist(result)
+        out["ledger"] = {
+            "verified": True,
+            "durable": True,
+            "tenant": checkpoint.tenant,
+            "aggregate": checkpoint.aggregate,
+            "events": checkpoint.event_count,
+            "head_digest": checkpoint.head_digest,
+        }
+    return out
 
 
 __all__ = ["DISCLAIMER", "PSYCHOMETRIC_REVIEW_NOTE", "project", "run_precheck"]

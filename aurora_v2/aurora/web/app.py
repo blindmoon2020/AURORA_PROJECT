@@ -111,7 +111,8 @@ def _json(status: int, payload: Dict[str, Any]) -> Response:
 def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, str]] = None,
            auth: Optional[AuthService] = None,
            limiter: Optional[RateLimiter] = None,
-           client: str = "127.0.0.1") -> Response:
+           client: str = "127.0.0.1",
+           suitability_store: Any = None) -> Response:
     headers = {k.lower(): v for k, v in (headers or {}).items()}
     if limiter is not None and not limiter.allow(client):
         return _json(429, {"error": "تعداد درخواست بیش از حد مجاز است"}).with_security()
@@ -252,8 +253,19 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
                    "/api/proposal": onboarding_api.proposal,
                    "/api/suitability/precheck": onboarding_api.suitability_precheck}[path]
         try:
-            return _json(200, handler(payload)).with_security()
+            if path == "/api/suitability/precheck":
+                result = onboarding_api.suitability_precheck(payload, store=suitability_store)
+            else:
+                result = handler(payload)
+            return _json(200, result).with_security()
         except Exception as exc:
+            from aurora.institutional.suitability_store import LedgerConflict, LedgerCorruption
+            if isinstance(exc, LedgerConflict):
+                # The sealed assessment no longer extends the stored tenant chain.
+                return _json(409, {"error": "تعارض دفتر کل صلاحیت‌سنجی؛ ارزیابی با زنجیره ذخیره‌شده منطبق نیست"}).with_security()
+            if isinstance(exc, LedgerCorruption):
+                # Fail closed: never serve a result from a ledger that failed verification.
+                return _json(503, {"error": "دفتر کل صلاحیت‌سنجی سالم نیست؛ پاسخ صادر نشد"}).with_security()
             code = getattr(exc, "code", None)
             if isinstance(exc, ValueError) and code and hasattr(exc, "to_dict"):
                 return _json(422, exc.to_dict()).with_security()

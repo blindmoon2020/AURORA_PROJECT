@@ -10,6 +10,8 @@ Provenance, per subpackage:
   suitability.py  AURORA-CAPITAL- (classification model, rewritten)
   suitability_governance.py  NEXORA pattern, re-implemented (policy/consent/evidence gate,
                              human review, appeals, hash-linked ledger; no authority granted)
+  suitability_store.py       original SQLite store for that ledger (append-only triggers,
+                             tenant/aggregate-scoped chains, checkpoints; no authority granted)
 
 Every module here is standard-library only, so the trunk keeps its zero-dependency core.
 """

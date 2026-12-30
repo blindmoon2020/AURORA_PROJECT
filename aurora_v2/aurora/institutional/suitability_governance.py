@@ -172,6 +172,21 @@ def append_ledger_event(
     return ledger + (LedgerEvent(**fields, digest=_ledger_digest(**fields)),)
 
 
+def ledger_event_digest(event: LedgerEvent) -> str:
+    """Recompute the SHA-256 digest of one event from its own fields.
+
+    Shared with durable storage so persisted rows are verified with exactly the
+    same canonical material that sealed the in-memory chain.
+    """
+    if not isinstance(event, LedgerEvent):
+        raise TypeError("event must be a LedgerEvent")
+    return _ledger_digest(
+        seq=event.seq, event_id=event.event_id, tenant=event.tenant,
+        aggregate=event.aggregate, kind=event.kind, actor=event.actor,
+        at=event.at, payload_hash=event.payload_hash, prev_hash=event.prev_hash,
+    )
+
+
 def verify_ledger(ledger: tuple[LedgerEvent, ...]) -> tuple[bool, str | None]:
     """Check sequence, tenant scope, hash links, timing and every digest."""
     if not isinstance(ledger, tuple) or any(not isinstance(e, LedgerEvent) for e in ledger):
@@ -1036,6 +1051,6 @@ __all__ = [
     "Outcome", "PolicyLookupError", "PolicyRevision", "PolicySignoff", "PolicyStage",
     "ReviewCase", "ReviewVerdict", "SuitabilityAssessment", "VerdictKind", "Verification",
     "append_ledger_event", "consent_active", "evaluate_suitability", "file_appeal",
-    "find_conflicts", "inspect_evidence", "open_rereview", "pick_policy", "record_verdict",
-    "verify_ledger", "withdraw_consent",
+    "find_conflicts", "inspect_evidence", "ledger_event_digest", "open_rereview", "pick_policy",
+    "record_verdict", "verify_ledger", "withdraw_consent",
 ]
