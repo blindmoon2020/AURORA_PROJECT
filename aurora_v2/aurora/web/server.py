@@ -31,7 +31,7 @@ def _route_label(path: str) -> str:
     return path.split("?")[0][:64]
 
 
-def build_handler(auth, limiter, static_root: str = "") -> type:
+def build_handler(auth, limiter, static_root: str = "", suitability_store=None) -> type:
     class Handler(BaseHTTPRequestHandler):
         server_version = "AURORA"
         sys_version = ""
@@ -50,7 +50,8 @@ def build_handler(auth, limiter, static_root: str = "") -> type:
             headers = {k.lower(): v for k, v in self.headers.items()}
             with metrics.timed(_route_label(self.path)) as t:
                 res = router.handle(method, self.path, raw, headers, auth, limiter,
-                                    client=self.client_address[0])
+                                    client=self.client_address[0],
+                                    suitability_store=suitability_store)
                 t.status = res.status
             self._send(res.status, res.body, res.headers)
 
@@ -96,13 +97,22 @@ def build_handler(auth, limiter, static_root: str = "") -> type:
 
 
 def make_server(host: str = "127.0.0.1", port: int = 8000, db_path: str = "aurora.db",
-                limiter=None) -> Tuple[ThreadingHTTPServer, AuthStore]:
+                limiter=None, suitability_ledger_path: str = "") -> Tuple[ThreadingHTTPServer, AuthStore]:
     from aurora.data.db import Database
+    from aurora.institutional.suitability_store import DurableSuitabilityLedger
     from aurora.web.app import RateLimiter
     db = Database(db_path)
     db.migrate()
     auth = AuthStore(db)
-    server = ThreadingHTTPServer((host, port), build_handler(auth, limiter or RateLimiter()))
+    if not suitability_ledger_path:
+        # The durable suitability ledger lives beside the main database unless overridden
+        # (env AURORA_SUITABILITY_LEDGER or --suitability-ledger).
+        base = os.path.abspath(str(db_path))
+        suitability_ledger_path = os.environ.get("AURORA_SUITABILITY_LEDGER") or os.path.join(
+            os.path.dirname(base), os.path.splitext(os.path.basename(base))[0] + "_suitability_ledger.sqlite3")
+    suitability_store = DurableSuitabilityLedger(suitability_ledger_path)
+    server = ThreadingHTTPServer((host, port), build_handler(
+        auth, limiter or RateLimiter(), suitability_store=suitability_store))
     server.daemon_threads = True
     return server, auth
 
@@ -116,8 +126,10 @@ def main() -> int:
     parser.add_argument("--host", default=default_host)
     parser.add_argument("--port", type=int, default=int(default_port))
     parser.add_argument("--db", default=os.environ.get("AURORA_DB", "aurora.db"))
+    parser.add_argument("--suitability-ledger", default=os.environ.get("AURORA_SUITABILITY_LEDGER", ""))
     args = parser.parse_args()
-    server, _auth = make_server(args.host, args.port, args.db)
+    server, _auth = make_server(args.host, args.port, args.db,
+                                suitability_ledger_path=args.suitability_ledger)
     print(f"AURORA listening on http://{args.host}:{args.port} (db {args.db})")
     try:
         server.serve_forever()

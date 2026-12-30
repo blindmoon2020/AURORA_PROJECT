@@ -1,6 +1,6 @@
 # حکمرانی صلاحیت‌سنجی — دروازه سیاست، رضایت، شواهد و بازبینی انسانی
 
-> **وضعیت:** کتابخانه دامنه‌ای خالص (stdlib، حافظه‌ای) + تست واحد، و متصل‌شده به جریان آنبوردینگ از طریق `POST /api/suitability/precheck`. هنوز پایگاه‌داده پایدار، احراز هویت واقعی بازبین یا رابط کاربری اختصاصی ندارد و برای داده واقعی مشتری مجاز نیست.
+> **وضعیت:** کتابخانه دامنه‌ای خالص (stdlib) + ذخیره‌ساز پایدار SQLite با زنجیرهٔ hash-linked، تریگرهای append-only، بازیابی idempotent و تشخیص دست‌کاری/کوتاه‌سازی با checkpoint؛ متصل‌شده به جریان آنبوردینگ از طریق `POST /api/suitability/precheck`. هنوز امضای دیجیتال، timestamp معتبر، لنگر بیرونی خودکار، احراز هویت واقعی بازبین یا رابط کاربری اختصاصی ندارد و برای داده واقعی مشتری مجاز نیست.
 > **منشأ الگو:** `NEXORA` (کامیت `3669c79a84afb556e61e5a98fdb3897785e64f8f`، مستند `docs/P3_SUITABILITY_GOVERNANCE_AND_EVIDENCE_DESIGN.md` و بسته `src/nexora/suitability/`). NEXORA مجوزنامه ندارد؛ بنابراین فقط **الگو** بازپیاده‌سازی شده و هیچ کدی کپی نشده است. جزئیات در `docs/DONOR_PROVENANCE.md`.
 
 ## چه مشکلی را حل می‌کند
@@ -63,7 +63,36 @@ fresh = sg.open_rereview(appealed, case_id="case-2", opened_by="advisor-2", at=n
 | `Assertion`, `find_conflicts` | تعارض فقط با برابری دقیق مقادیر نرمال‌شده؛ خروجی `CLEAR` / `CONFLICT` / `INVALID_EVIDENCE` / `UNASSESSED`. |
 | `evaluate_suitability` | ارکستراتور دروازه‌ها + ثبت رویداد در دفتر کل. |
 | `ReviewCase`, `record_verdict`, `file_appeal`, `open_rereview` | جدایی وظایف: سازنده/ویرایشگر شواهد/بازبین ممنوع‌شده نمی‌توانند رأی دهند؛ رأی اول حفظ می‌شود؛ بازبینی مجدد بازبین قبلی را ممنوع می‌کند. |
-| `LedgerEvent`, `append_ledger_event`, `verify_ledger` | زنجیره hash-linked مقید به مستأجر با شناسه یکتا، زمان نزولی‌نبودن و تشخیص دست‌کاری. |
+| `LedgerEvent`, `append_ledger_event`, `ledger_event_digest`, `verify_ledger` | زنجیره hash-linked مقید به مستأجر با شناسه یکتا، زمان نزولی‌نبودن و تشخیص دست‌کاری. `ledger_event_digest` همان مواد متعارف را برای بازمحاسبهٔ ردیف‌های ذخیره‌شده در اختیار ذخیره‌ساز پایدار می‌گذارد. |
+| `DurableSuitabilityLedger` (`suitability_store.py`) | ذخیره‌ساز پایدار append-only روی SQLite: زنجیرهٔ مستقل برای هر `(tenant, aggregate)`، تریگرهای `BEFORE UPDATE/DELETE`، افزودن اتمیک با `BEGIN IMMEDIATE`، بازیابی idempotent، تشخیص دست‌کاری و `LedgerCheckpoint` برای لنگر بیرونی. |
+
+## دفتر کل پایدار — `aurora/institutional/suitability_store.py`
+
+کلاس `DurableSuitabilityLedger(path)` یک فایل SQLite می‌سازد و نگه می‌دارد (pure stdlib؛ بدون وابستگی جدید):
+
+- **واحد زنجیره:** هر `(tenant, assessment_id)` زنجیرهٔ مستقل خود را از `GENESIS` شروع می‌کند؛ ردیف‌ها با کلید `(tenant, aggregate, seq)` ذخیره می‌شوند. زنجیرهٔ یک ارزیابی می‌تواند با رویدادهای پیگیری بازبینی (`suitability.review.*`) رشد کند؛ ترتیب بین ارزیابی‌های مختلف ادعا نمی‌شود.
+- **Append-only در سطح پایگاه‌داده:** تریگرهای `suitability_ledger_no_update` و `suitability_ledger_no_delete` هر `UPDATE`/`DELETE` را با `RAISE(ABORT,'append_only_ledger')` رد می‌کنند. وجود هر دو تریگر در هر خواندن و نوشتن بازبینی می‌شود؛ پایگاهی که تریگرهایش حذف شده باشند «خراب» اعلام می‌شود و نوشتن/خواندن معتبر از آن انجام نمی‌شود.
+- **افزودن اتمیک:** `persist(assessment)` داخل `BEGIN IMMEDIATE` زنجیرهٔ ذخیره‌شده را بازبینی می‌کند، می‌خواهد زنجیرهٔ مهروموم‌شدهٔ ارزیابی دقیقاً همان پیشوند ذخیره‌شده باشد و فقط دنبالهٔ جدید را در همان تراکنش درج می‌کند. هر خطا کل تراکنش را rollback می‌کند. `persist` دوباره برای همان ارزیابی idempotent است؛ شناسهٔ ارزیابی با محتوای متفاوت یا دنبالهٔ واگرا ⇒ `LedgerConflict`.
+- **تشخیص دست‌کاری:** `verify(tenant=None, aggregate=None)` همهٔ ردیف‌ها را با همان مواد متعارف `ledger_event_digest` بازمحاسبه می‌کند: تغییر فیلد، لینک قبلی شکسته، شکاف در `seq`، رکورد تکراری یا تریگر گم‌شده گزارش می‌شود.
+- **Checkpoint و کوتاه‌سازی:** `checkpoint(tenant, aggregate)` و `anchor(...)` سر زنجیره را برای نگه‌داری بیرون از پایگاه‌داده برمی‌گردانند. `verify_checkpoint(cp)` کوتاه‌شدن دنباله یا بازنویسی کامل زنجیره با hashهای خودسازگار را که `verify` به‌تنهایی نمی‌بیند آشکار می‌کند.
+- **محدودیت صریح:** هر کسی که فایل پایگاه‌داده را در اختیار داشته باشد می‌تواند با حذف تریگرها کل زنجیره را بازنویسی یا کوتاه کند؛ `verify` و checkpoint ثابت‌شده این را *آشکار* می‌کنند، نه اینکه از آن جلوگیری کنند. امضای دیجیتال، timestamp معتبر و لنگر بیرونی خودکار هنوز وجود ندارد. هیچ رمزنگاری at-rest یا مدیریت کلید نیست؛ فقط متادیتای مبهم و digest ذخیره شود، نه داده شخصی/مالی خام.
+
+```python
+from aurora.institutional.suitability_store import DurableSuitabilityLedger, LedgerConflict
+
+store = DurableSuitabilityLedger("aurora_suitability_ledger.sqlite3")
+cp = store.persist(result)                 # زنجیرهٔ مهروموم‌شده را اتمیک ذخیره می‌کند
+store.verify("t1", result.assessment_id)   # (True, None) یا (False, reason)
+store.events("t1", result.assessment_id)   # فقط زنجیرهٔ همان مستأجر و ارزیابی
+pinned = store.checkpoint("t1", result.assessment_id)  # بیرون از پایگاه‌داده نگه دارید
+store.verify_checkpoint(pinned)            # تشخیص کوتاه‌سازی/بازنویسی
+```
+
+### اتصال HTTP و سرور
+
+- اگر `DurableSuitabilityLedger` به `onboarding_api.suitability_precheck(..., store=store)` یا `app.handle(..., suitability_store=store)` داده شود، `POST /api/suitability/precheck` پیش از اجرای دروازه زنجیرهٔ ذخیره‌شدهٔ همان `(tenant, assessment_id)` را بازبینی می‌کند (پایگاه خراب ⇒ پاسخ 503 و هیچ نتیجه‌ای صادر نمی‌شود)، ارزیابی تازه را می‌سازد، اتمیک ذخیره می‌کند و در بلوک `ledger` پاسخ `durable: true`، `tenant`، `aggregate` و `events` را برمی‌گرداند. ارسال دوبارهٔ دقیقاً همان درخواست idempotent است؛ استفادهٔ دوباره از `assessment_id` با محتوای متفاوت ⇒ 409.
+- `aurora/web/server.py` هنگام ساخت سرور به‌طور پیش‌فرض یک دفتر پایدار در کنار پایگاه‌دادهٔ اصلی می‌سازد (یا مسیر `--suitability-ledger` / متغیر محیطی `AURORA_SUITABILITY_LEDGER`) و آن را به مسیرهای HTTP تزریق می‌کند.
+- بدون دادن `store` (مثلاً فراخوانی مستقیم کتابخانه در تست‌های قبلی)، رفتار دقیقاً همان پیش‌بررسی در حافظه است.
 
 ## اتصال به جریان آنبوردینگ — `POST /api/suitability/precheck`
 
@@ -102,7 +131,7 @@ fresh = sg.open_rereview(appealed, case_id="case-2", opened_by="advisor-2", at=n
 
 ## مرزها و آنچه ادعا نمی‌شود
 
-- **ذخیره‌سازی:** دفتر کل در حافظه است؛ نه امضای دیجیتال، نه timestamp معتبر، نه لنگر بیرونی. ذخیره‌سازی پایدار append-only و لنگر بیرونی بخشی از P0-04/P1-01 است.
+- **ذخیره‌سازی:** کتابخانهٔ دامنه‌ای هنوز می‌تواند در حافظه اجرا شود، اما ذخیره‌ساز پایدار append-only (SQLite) اکنون موجود و در سرور HTTP به‌طور پیش‌فرض فعال است. هنوز امضای دیجیتال، timestamp معتبر و لنگر بیرونی خودکار وجود ندارد؛ لنگر بیرونی دوره‌ای همچنان بخشی از P0-04/P1-01 است.
 - **احراز هویت:** شناسه بازبین/نقش/امضای سیاست متادیتای توصیفی است؛ این ماژول بازبین را احراز هویت نمی‌کند. مسیر HTTP با نشست کاربر احراز هویت‌شده محافظت می‌شود، اما هویت بازبین حکمرانی را تأیید نمی‌کند.
 - **داده واقعی:** فقط با داده مصنوعی تست شده؛ ورود داده واقعی مشتری تا امضای حقوقی/رضایت و تکمیل P0-04/P0-05 مجاز نیست.
 - **اعتبار روان‌سنجی:** خروجی این ماژول هیچ ادعایی درباره اعتبار ابزار روان‌سنجی (P1-08) نمی‌کند.
@@ -113,11 +142,12 @@ fresh = sg.open_rereview(appealed, case_id="case-2", opened_by="advisor-2", at=n
 
 - `tests/test_suitability_governance.py` — ۶۳ تست واحد (دفتر کل ۹، سیاست ۱۲، رضایت ۶، شواهد ۹، تعارض ۵، ارزیابی ۱۲، بازبینی/تجدیدنظر ۱۰).
 - `tests/test_suitability_onboarding.py` — ۲۷ تست واحد برای پل آنبوردینگ (مسیر موفق، پاسخ یکنواخت، بلوک‌های سیاست/رضایت/شواهد/کهنگی، تعارض، اعتبارسنجی مرز JSON، مسیر HTTP و OpenAPI).
-- هر دو روی Python 3.15 (ویندوز) اجرا و سبز شدند: `Ran 115 tests ... OK` همراه با `tests.test_psychometrics_hardening`؛ انتظار سبز روی 3.10–3.12 در CI.
+- `tests/test_suitability_durable_ledger.py` — ۴۱ تست واحد برای ذخیره‌ساز پایدار: پایداری پس از بازگشایی، idempotency، رشد زنجیره با رویداد بازبینی، استقلال زنجیرهٔ مستأجر/ارزیابی، رد دنبالهٔ واگرا/کوتاه‌تر، تریگرهای `UPDATE`/`DELETE`، تشخیص حذف تریگر، تغییر فیلد/لینک/شکاف، کوتاه‌سازی و بازنویسی کامل در برابر checkpoint، هم‌روندی، اتصال HTTP (200/409/503/400) و ساخت سرور.
+- اجرای محلی روی Python 3.15 (ویندوز): `tests.test_suitability_durable_ledger` به‌تنهایی ۴۱ تست OK؛ مجموعهٔ حکمرانی/آنبوردینگ/روان‌سنجی در CI بررسی می‌شود.
 
 اجرای محلی:
 
 ```bash
 cd aurora_v2
-py -3 -m unittest tests.test_suitability_governance tests.test_suitability_onboarding tests.test_psychometrics_hardening -v
+py -3 -m unittest tests.test_suitability_durable_ledger tests.test_suitability_governance tests.test_suitability_onboarding tests.test_psychometrics_hardening -v
 ```
