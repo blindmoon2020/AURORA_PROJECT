@@ -220,13 +220,7 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
                            "user_id": str(payload.get("user_id", "")).strip().lower()}).with_security()
 
     if method == "POST" and path == "/api/logout":
-        # Revoke the server-side session for both bearer and HttpOnly-cookie callers; clearing
-        # the cookie alone would leave a copied token valid until expiry.
-        token = (headers.get("authorization") or "").strip()
-        if token.lower().startswith("bearer "):
-            token = token[7:].strip()
-        if not token:
-            token = _cookie_token(headers)
+        token = (headers.get("authorization") or "")[7:].strip()
         if auth is not None and token:
             try:
                 auth.logout(token)
@@ -305,38 +299,16 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         # the session object may be the store itself (AuthStore) or a service holding one
         store = auth if hasattr(auth, "enable_totp") else (
             getattr(auth, "store", None) or getattr(auth, "_store", None))
-        if not isinstance(payload, dict):
-            return _json(400, {"error": "بدنه درخواست باید شیء JSON باشد"}).with_security()
-        # Only the durable store can re-verify credentials and second factors. The legacy
-        # in-memory AuthService is refused here rather than exposing unauthenticated enrolment.
-        if store is None or not hasattr(store, "_verify_credentials"):
-            return _json(501, {"error": "دومرحله‌ای امن فقط با انبار احراز هویت پایدار فعال است"}).with_security()
-        password = str(payload.get("password", ""))
-        totp = payload.get("totp")
+        if store is None or not hasattr(store, "enable_totp"):
+            return _json(501, {"error": "دومرحله‌ای در این نصب فعال نیست"}).with_security()
         if path == "/api/mfa/enroll":
-            try:
-                return _json(200, store.enable_totp(user_id, password, totp)).with_security()
-            except PermissionError as exc:
-                return _json(401, {"error": str(exc)}).with_security()
-            except (KeyError, ValueError) as exc:
-                return _json(400, {"error": str(exc)}).with_security()
+            return _json(200, store.enable_totp(user_id)).with_security()
         if path == "/api/mfa/confirm":
-            try:
-                ok = store.confirm_totp(user_id, str(payload.get("code", "")))
-            except KeyError as exc:
-                return _json(400, {"error": str(exc)}).with_security()
+            ok = store.confirm_totp(user_id, str(payload.get("code", "")))
             return _json(200 if ok else 400,
                          {"enabled": ok} if ok else {"error": "کد نادرست است"}).with_security()
-        try:
-            store.disable_totp(user_id, password, totp)
-        except PermissionError as exc:
-            return _json(401, {"error": str(exc)}).with_security()
-        except (KeyError, ValueError) as exc:
-            return _json(400, {"error": str(exc)}).with_security()
-        response = _json(200, {"enabled": False}).with_security()
-        response.headers["Set-Cookie"] = (
-            f"aurora_session=; {_cookie_flags(_is_https(headers))}; Max-Age=0")
-        return response
+        store.disable_totp(user_id)
+        return _json(200, {"enabled": False}).with_security()
 
     if method == "POST" and path == "/api/report":
         from aurora.reports import client_report
