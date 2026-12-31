@@ -118,8 +118,11 @@ def verify(current: Dict[str, Dict[str, str]],
         for name, sig in names.items():
             if name not in current[module]:
                 missing.append(f"{module}.{name}")
-            elif sig != "class" and current[module][name] != sig:
-                changed.append(f"{module}.{name}: {sig} -> {current[module][name]}")
+            elif sig != "class":
+                cur_sig = current[module][name].replace("pathlib._local.Path", "pathlib.Path")
+                exp_sig = sig.replace("pathlib._local.Path", "pathlib.Path")
+                if cur_sig != exp_sig:
+                    changed.append(f"{module}.{name}: {sig} -> {current[module][name]}")
     return missing, changed
 
 
