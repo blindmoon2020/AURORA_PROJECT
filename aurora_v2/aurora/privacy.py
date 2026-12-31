@@ -132,3 +132,47 @@ class AuditLog:
                 return i
             prev = e["hash"]
         return None
+
+
+def encrypt_at_rest(plaintext: str, key: Optional[bytes] = None) -> str:
+    """Zero-dependency authenticated encryption at rest (SHA256-CTR + HMAC-SHA256)."""
+    import base64
+    import os
+    k = key or _key()
+    enc_key = hashlib.sha256(b"enc|" + k).digest()
+    mac_key = hashlib.sha256(b"mac|" + k).digest()
+    nonce = os.urandom(16)
+    data = plaintext.encode("utf-8")
+    out = bytearray(len(data))
+    for i in range(0, len(data), 32):
+        block = hashlib.sha256(enc_key + nonce + (i // 32).to_bytes(4, "big")).digest()
+        chunk = data[i:i + 32]
+        for j, b in enumerate(chunk):
+            out[i + j] = b ^ block[j]
+    tag = hmac.new(mac_key, nonce + bytes(out), hashlib.sha256).digest()
+    return "enc:v1:" + base64.urlsafe_b64encode(nonce + tag + bytes(out)).decode("ascii")
+
+
+def decrypt_at_rest(token: str, key: Optional[bytes] = None) -> str:
+    """Decrypt a token produced by encrypt_at_rest; passes through unencrypted legacy text."""
+    import base64
+    if not token.startswith("enc:v1:"):
+        return token
+    raw = base64.urlsafe_b64decode(token[7:].encode("ascii"))
+    if len(raw) < 48:
+        raise ValueError("corrupted encrypted payload")
+    nonce, tag, ct = raw[:16], raw[16:48], raw[48:]
+    k = key or _key()
+    enc_key = hashlib.sha256(b"enc|" + k).digest()
+    mac_key = hashlib.sha256(b"mac|" + k).digest()
+    expected = hmac.new(mac_key, nonce + ct, hashlib.sha256).digest()
+    if not hmac.compare_digest(tag, expected):
+        raise ValueError("tampered encrypted payload")
+    out = bytearray(len(ct))
+    for i in range(0, len(ct), 32):
+        block = hashlib.sha256(enc_key + nonce + (i // 32).to_bytes(4, "big")).digest()
+        chunk = ct[i:i + 32]
+        for j, b in enumerate(chunk):
+            out[i + j] = b ^ block[j]
+    return bytes(out).decode("utf-8")
+

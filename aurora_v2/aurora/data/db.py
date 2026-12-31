@@ -147,40 +147,59 @@ class Database:
     def add_assessment(self, client_id: int, overall: float, segment: str,
                        scores: Dict[str, float], flags: Iterable[str] = (),
                        ts: Optional[int] = None) -> int:
+        from aurora.privacy import encrypt_at_rest
         return self.execute(
             "INSERT INTO assessments(client_id, created_at, overall, segment, scores_json, flags_json)"
             " VALUES (?,?,?,?,?,?)",
             (client_id, int(ts or time.time()), float(overall), segment,
-             json.dumps(scores, ensure_ascii=False), json.dumps(list(flags), ensure_ascii=False)))
+             encrypt_at_rest(json.dumps(scores, ensure_ascii=False)),
+             encrypt_at_rest(json.dumps(list(flags), ensure_ascii=False))))
 
     def add_proposal(self, client_id: int, model_key: str, weights: Dict[str, float],
                      capital: float, currency: str, ts: Optional[int] = None) -> int:
+        from aurora.privacy import encrypt_at_rest
         return self.execute(
             "INSERT INTO proposals(client_id, created_at, model_key, weights_json, capital, currency)"
             " VALUES (?,?,?,?,?,?)",
             (client_id, int(ts or time.time()), model_key,
-             json.dumps(weights, ensure_ascii=False), float(capital), currency))
+             encrypt_at_rest(json.dumps(weights, ensure_ascii=False)), float(capital), currency))
 
     def add_order(self, client_id: int, symbol: str, side: str, qty: float,
                   state: str, payload: Optional[Dict[str, Any]] = None,
                   ts: Optional[int] = None) -> int:
+        from aurora.privacy import encrypt_at_rest
         return self.execute(
             "INSERT INTO orders(client_id, created_at, symbol, side, qty, state, payload_json)"
             " VALUES (?,?,?,?,?,?,?)",
             (client_id, int(ts or time.time()), symbol, side, float(qty), state,
-             json.dumps(payload or {}, ensure_ascii=False)))
+             encrypt_at_rest(json.dumps(payload or {}, ensure_ascii=False))))
 
     def client_history(self, client_id: int) -> Dict[str, Any]:
+        from aurora.privacy import decrypt_at_rest
+        assessments = self.query(
+            "SELECT * FROM assessments WHERE client_id=? ORDER BY created_at DESC",
+            (client_id,))
+        for row in assessments:
+            if isinstance(row.get("scores_json"), str):
+                row["scores_json"] = decrypt_at_rest(row["scores_json"])
+            if isinstance(row.get("flags_json"), str):
+                row["flags_json"] = decrypt_at_rest(row["flags_json"])
+        proposals = self.query(
+            "SELECT * FROM proposals WHERE client_id=? ORDER BY created_at DESC",
+            (client_id,))
+        for row in proposals:
+            if isinstance(row.get("weights_json"), str):
+                row["weights_json"] = decrypt_at_rest(row["weights_json"])
+        orders = self.query(
+            "SELECT * FROM orders WHERE client_id=? ORDER BY created_at DESC", (client_id,))
+        for row in orders:
+            if isinstance(row.get("payload_json"), str):
+                row["payload_json"] = decrypt_at_rest(row["payload_json"])
         return {
             "client": (self.query("SELECT * FROM clients WHERE id=?", (client_id,)) or [None])[0],
-            "assessments": self.query(
-                "SELECT * FROM assessments WHERE client_id=? ORDER BY created_at DESC",
-                (client_id,)),
-            "proposals": self.query(
-                "SELECT * FROM proposals WHERE client_id=? ORDER BY created_at DESC",
-                (client_id,)),
-            "orders": self.query(
-                "SELECT * FROM orders WHERE client_id=? ORDER BY created_at DESC", (client_id,)),
+            "assessments": assessments,
+            "proposals": proposals,
+            "orders": orders,
         }
 
 
