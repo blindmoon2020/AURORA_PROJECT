@@ -40,7 +40,14 @@
       <button class="tab-btn" onclick="showTab('port')" data-i18n="tab_port">3. سبد هوشمند و تحلیل</button>
       <button class="tab-btn" onclick="showTab('journal')" data-i18n="tab_journal">4. ژورنال و پیشنهاد خرید/فروش</button>
     </div>
-    <select id="langSel" aria-label="Language" onchange="setLang(this.value)">
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+      <select id="themeSel" aria-label="Theme" onchange="setTheme(this.value)">
+        <option value="navy">Dark Navy</option>
+        <option value="emerald">Emerald Pro</option>
+        <option value="gold">Midnight Gold</option>
+        <option value="light">Light Mode</option>
+      </select>
+      <select id="langSel" aria-label="Language" onchange="setLang(this.value)">
       <option value="fa">فارسی (FA)</option>
       <option value="en">English (EN)</option>
       <option value="ar">العربية (AR)</option>
@@ -81,8 +88,23 @@
         <div class="grid">
           <div>
             <div class="field">
-              <label data-i18n="q_cap">میزان سرمایه اولیه (دلار USD)</label>
-              <input id="capInput" type="number" value="25000" min="100" />
+              <label data-i18n="q_cap">میزان سرمایه اولیه و واحد پول / رمزارز</label>
+              <div style="display:flex;gap:0.5rem;">
+                <input id="capInput" type="number" value="25000" min="1" style="flex:2;" />
+                <select id="curSel" style="flex:1;">
+                  <option value="USD">USD ($)</option>
+                  <option value="USDT">USDT (Tether)</option>
+                  <option value="BTC">BTC (Bitcoin)</option>
+                  <option value="ETH">ETH (Ethereum)</option>
+                  <option value="IRT">IRT (تومان)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="AED">AED (درهم)</option>
+                  <option value="TRY">TRY (₺)</option>
+                  <option value="RUB">RUB (₽)</option>
+                  <option value="JPY">JPY (¥)</option>
+                  <option value="CNY">CNY (¥)</option>
+                </select>
+              </div>
             </div>
             <div class="field">
               <label data-i18n="q_horizon">افق سرمایه‌گذاری</label>
@@ -191,8 +213,20 @@
       document.getElementById("authMsg").textContent = "Authenticated: " + u + " (Session Active)";
     }
 
+    const FX = { USD:1, USDT:1, BTC:94000, ETH:3400, IRT:0.000014, EUR:1.08, AED:0.272, TRY:0.029, RUB:0.011, JPY:0.0065, CNY:0.14 };
+
+    function setTheme(t) {
+      const r = document.documentElement.style;
+      if (t === "emerald") { r.setProperty("--bg","#061a14"); r.setProperty("--card","#0c2920"); r.setProperty("--accent","#10b981"); r.setProperty("--text","#ecfdf5"); }
+      else if (t === "gold") { r.setProperty("--bg","#14110a"); r.setProperty("--card","#211c10"); r.setProperty("--accent","#f59e0b"); r.setProperty("--text","#fefce8"); }
+      else if (t === "light") { r.setProperty("--bg","#f8fafc"); r.setProperty("--card","#ffffff"); r.setProperty("--accent","#0284c7"); r.setProperty("--text","#0f172a"); }
+      else { r.setProperty("--bg","#0b1020"); r.setProperty("--card","#131a2e"); r.setProperty("--accent","#38bdf8"); r.setProperty("--text","#f1f5f9"); }
+    }
+
     function buildPortfolio() {
-      const cap = parseFloat(document.getElementById("capInput").value || "25000");
+      const rawCap = parseFloat(document.getElementById("capInput").value || "25000");
+      const cur = document.getElementById("curSel").value;
+      const cap = rawCap * (FX[cur] || 1);
       const score = parseInt(document.getElementById("qHorizon").value) + parseInt(document.getElementById("qDD").value) + parseInt(document.getElementById("qExp").value);
       let level = "BALANCED", weights = [["AAPL", 0.25, "82/100"], ["MSFT", 0.20, "78/100"], ["BND", 0.40, "Anchor"], ["GLD", 0.15, "Hedge"]];
       if (score <= 4) { level = "CONSERVATIVE"; weights = [["BND", 0.65, "Anchor"], ["GLD", 0.20, "Hedge"], ["AAPL", 0.15, "82/100"]]; }
