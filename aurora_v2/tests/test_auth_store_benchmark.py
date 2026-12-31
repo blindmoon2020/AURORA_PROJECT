@@ -143,6 +143,10 @@ class StatusTests(unittest.TestCase):
         self.assertGreater(data["tests"], 900)
         self.assertEqual(data["references"], 41)
         self.assertEqual(data["locales"], 11)
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"GITHUB_SHA": "03ffa4d8279f3363cda61b15456f0f51ef805abe"}):
+            self.assertEqual(status._git_sha(), "03ffa4d")
 
     def test_the_rendered_status_has_no_hand_written_number(self):
         from aurora.governance import status
@@ -151,7 +155,8 @@ class StatusTests(unittest.TestCase):
                                        "models": 7, "references": 8, "commit": "abc1234",
                                        "generated_at": "2026-12-02T00:00:00Z",
                                        "fingerprint": "deadbeef"})
-        self.assertIn("| تست‌های سبز | 1 |", text)
+        self.assertIn("| تست‌های شناسایی‌شده | 1 |", text)
+        self.assertIn("نه تعداد تست‌های سبز", text)
         self.assertIn("abc1234", text)
 
 

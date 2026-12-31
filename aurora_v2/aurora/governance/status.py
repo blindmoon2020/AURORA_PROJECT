@@ -16,12 +16,17 @@ from typing import Any, Dict, List
 
 
 def _git_sha() -> str:
+    """Resolve the commit under test without trusting a failed git call's empty stdout."""
+    for key in ("GITHUB_SHA", "GIT_COMMIT"):
+        value = os.environ.get(key, "").strip()
+        if value:
+            return value[:7]
     try:
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
                              capture_output=True, text=True, timeout=10)
         return out.stdout.strip() or "unknown"
     except Exception:
-        return os.environ.get("GITHUB_SHA", "unknown")[:7]
+        return "unknown"
 
 
 def count_tests(start: str = "tests") -> int:
@@ -68,7 +73,7 @@ def render_markdown(data: Dict[str, Any] | None = None) -> str:
         f"- **کامیت:** `{d['commit']}`\n"
         f"- **اثر انگشت:** `{d['fingerprint']}`\n\n"
         "| شاخص | مقدار |\n| --- | --- |\n"
-        f"| تست‌های سبز | {d['tests']} |\n"
+        f"| تست‌های شناسایی‌شده | {d['tests']} |\n"
         f"| اعضای قرارداد هسته | {d['core_members']} |\n"
         f"| ابزار کاتالوگ | {d['instruments']} |\n"
         f"| بورس | {d['venues']} |\n"
@@ -76,6 +81,8 @@ def render_markdown(data: Dict[str, Any] | None = None) -> str:
         f"| دسته روانشناسی | {d['segments']} |\n"
         f"| مدل سبد | {d['models']} |\n"
         f"| پلتفرم مرجع مقایسه‌شده | {d['references']} |\n\n"
+        "> «تست‌های شناسایی‌شده» خروجی `unittest discover` است، نه تعداد تست‌های سبز؛ "
+        "نتیجهٔ اجرای واقعی را CI گزارش می‌دهد.\n"
         "> این فایل با `python3 scripts/status_report.py` بازتولید می‌شود. هر عددی که در "
         "مستندات دیگر می‌بینید و اینجا نیست، قدیمی است.\n"
     )

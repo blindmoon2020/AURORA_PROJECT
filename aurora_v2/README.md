@@ -1,237 +1,171 @@
-# AURORA — systematic FX research and execution core
+# AURORA — institutional decision, suitability, risk and audit layer (in progress)
 
 [![ci](https://github.com/blindmoon2020/AURORA_PROJECT/actions/workflows/ci.yml/badge.svg?branch=aurora-v2)](https://github.com/blindmoon2020/AURORA_PROJECT/actions/workflows/ci.yml)
 
-A small, honest trading system: a risk engine that can say no, an execution model
-that pays the costs, and a decision record for every signal.
+AURORA is an in-progress Python platform for explainable, auditable investment decisions. It combines a multi-asset market/analysis core, named allocation models, risk gates, suitability/psychometrics governance, a client web/API surface and hash-chained evidence ledgers.
 
-**Current status, stated without decoration:**
+It is **not** a production SaaS, a licensed investment adviser, a custodian or a proven-profitable trading system. The canonical status, numbers and gap register live in [`docs/FULL_AUDIT_2026-12-30.md`](docs/FULL_AUDIT_2026-12-30.md).
+
+**Snapshot basis:** branch `aurora-v2` at commit `03ffa4d` (30 December 2026); audit and README reconciliation published 31 December 2026.
+
+## Status at a glance
 
 | | |
 | --- | --- |
-| Gate V0 (measurement) | **passed** — 64 tests, CI green, real-data reports |
-| Gate V1 (proven edge) | **0 of 7 conditions** — no strategy in this repo has an edge |
-| Live capital at risk | **zero** |
-| What it is worth today | a research platform and a measurement harness, not a money machine |
+| CI on Linux / Python 3.10, 3.11, 3.12 | **green** — run `52689462558` on `03ffa4d` (`unittest discover` + two smoke/guard backtests) |
+| Local run on Windows / Python 3.15.2 | **base snapshot 03ffa4d: 1,306 tests with 2 failures, 13 errors, 3 skipped; this docs branch: 1,307 tests with the same outcome** — annotation rendering mismatch (`Optional` vs `|`) in the committed contract, `0o600` mode assertion on Windows, SQLite temp-file locks in teardown, and missing `bash` for one mobile build test. Do not claim "green everywhere" until these are fixed |
+| Executable engineering progress (weighted audit rubric) | **56.5%** |
+| Production readiness (weighted audit rubric) | **26.9%** |
+| Gate V1 (proven edge) | **0 of 7 conditions** — no strategy has a proven edge |
+| Real capital at risk | **zero** — paper/manual-ticket only; no live broker connection |
+| Runtime dependencies | core is stdlib-only (`requirements.txt` is intentionally empty); optional `cryptography` is required only for the AES vault and is **not** installed by the default image |
+| License file in repository | **none** — the previous README's MIT claim was not backed by a `LICENSE` file; legal status needs owner sign-off |
 
-Two walk-forward studies of a moving-average cross on EURUSD both say the same
-thing: profit factor 1.11 on the hourly series, 0.42 on the daily series, p-values
-0.58 and 0.07, deflated Sharpe 0.000. The harness is right; the strategy is not.
-That refusal to publish a pretty curve is the reason to trust the rest.
+### Seven-domain scorecard (30 December 2026 audit)
+
+| Domain | Weight | Engineering progress | Production readiness | One-line verdict |
+| --- | ---: | ---: | ---: | --- |
+| Software engineering | 20% | 70% | 35% | Modular, tested core; docs debt, dead code, no E2E/load tests |
+| Web & mobile app | 12% | 57% | 28% | Real PWA/portal; no native app, WCAG or browser tests |
+| Computer infrastructure | 14% | 48% | 20% | Good Docker/CI; single-node SQLite, no backup/restore/scale/alerting |
+| Data security & customer privacy | 16% | 49% | 22% | Good code controls; encryption-at-rest not wired to primary storage |
+| Authentication | 10% | 59% | 38% | PBKDF2, durable sessions, real TOTP; no Passkey/SSO/recovery or real KYC |
+| Psychology | 8% | 58% | 20% | 24-item/6-dimension instrument with consent and review gate; zero statistical validation |
+| Wealth / investment management | 20% | 53% | 24% | Models, risk and backtests exist; no proven edge, licensed data or live broker |
+
+The rubric, per-criterion weights and honest limitations are in [`docs/FULL_AUDIT_2026-12-30.md`](docs/FULL_AUDIT_2026-12-30.md). These percentages are expert judgement against explicit criteria, not a legal-compliance or profitability measure.
+
+## What is actually in this snapshot
+
+- **201** Python files in `aurora/` (24,598 lines); **95** test files, **269** test classes, **1,306** test methods at snapshot `03ffa4d` (**1,307** after this PR's regression test); **48** Markdown docs; **37** scripts; **38,870** total Python lines across package/tests/scripts.
+- **57** contract modules and **265** protected members committed in `docs/core_contract.json` (live public surface has 268 members — three permitted additions not yet written back to the contract file).
+- **335** instruments across **12** asset classes and **25** venues; **11** UI locales; **7** allocation models in **9** input currencies; **6** review cadences.
+- **Psychometrics v2.1:** 24 canonical items in 6 dimensions plus 12 life items in 4 dimensions; the 12 life items are not yet wired into the canonical assessment/proposal path. Five pre-declared segments; output is always `validated=False`.
+- **41** reference platforms in the internal self-assessment matrix (6 adopted, 12 partial, 6 planned, 10 access-dependent, 7 rejected) — an internal capability map, not independent market research.
+- **Recent merged work:** PR #1 psychometrics hardening (`36396b91`), PR #2 suitability governance (`26f048e2`), PR #3 onboarding suitability precheck API (`80cf6f51`), PR #4 durable append-only SQLite suitability ledger with fail-closed HTTP wiring (`03ffa4d8`).
 
 ## Start here
 
 | Document | What it answers |
 | --- | --- |
-| [docs/vision/AURORA_VISION_v1.3.md](docs/vision/AURORA_VISION_v1.3.md) | vision, scope, capital doctrine, gates V0–V4 (replaces 35 earlier documents) |
-| [docs/REVIEW.md](docs/REVIEW.md) | the system reviewed as engineer, trader and allocator; every weakness ranked with its fix status |
-| [docs/RESEARCH.md](docs/RESEARCH.md) · [docs/RESEARCH_DAILY.md](docs/RESEARCH_DAILY.md) | the two real-data studies, generated by script, including trade-level detail |
-| [docs/ARCHITECTURE_MULTIASSET.md](docs/ARCHITECTURE_MULTIASSET.md) | the full asset universe, per-class data sources, and the honest access constraints |
-| [docs/RESEARCH_INSTITUTIONAL.md](docs/RESEARCH_INSTITUTIONAL.md) | institutional findings, what changed because of them, what is still unverified |
-| [docs/POSITIONING.md](docs/POSITIONING.md) | honest comparison with freqtrade, Lean, zipline, backtrader, nautilus |
-| [docs/BROKER_SETUP.md](docs/BROKER_SETUP.md) | which broker, and exactly what to measure before costs are real |
-| [docs/vision/DOCS_AUDIT.md](docs/vision/DOCS_AUDIT.md) | why 35 vision documents became one |
+| [`docs/FULL_AUDIT_2026-12-30.md`](docs/FULL_AUDIT_2026-12-30.md) | Full audit: method, counts, seven-domain scores, gaps, remaining work, roadmap and stop rules (Persian) |
+| [`docs/STATUS.md`](docs/STATUS.md) | Generated snapshot numbers: discovered tests, instruments, venues, locales, models, references |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Symbol-existence checklist (14 of 15 = 93.3%); it measures symbol presence only, **not** security or production readiness |
+| [`docs/SUITABILITY_GOVERNANCE.md`](docs/SUITABILITY_GOVERNANCE.md) | Suitability policy/consent/evidence gate and durable append-only ledger; explicit limitations |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Security policy and reconciled current status of controls |
+| [`docs/DONOR_PROVENANCE.md`](docs/DONOR_PROVENANCE.md) | Donor repositories, permission records and provenance rules |
+| [`docs/DECISIONS_LOG.md`](docs/DECISIONS_LOG.md) · [`docs/BENCHMARK_41.md`](docs/BENCHMARK_41.md) | Recorded decisions and the internal 41-reference self-assessment |
 
-## Verify it yourself in ten minutes
+## Verify it yourself
 
-No dependencies. Python 3.10+ and the standard library.
+Python 3.10+ is required; CI runs 3.10, 3.11 and 3.12. No third-party package is needed for the core.
 
 ```bash
-git clone -b aurora-v2 https://github.com/blindmoon2020/AURORA_PROJECT.git
-cd AURORA_PROJECT/aurora_v2
+cd aurora_v2
 
-python -m unittest discover -s tests -t . -v      # 64 tests
+# Full stdlib test suite (1,307 tests on this PR branch; snapshot 03ffa4d had 1,306)
+python -m unittest discover -s tests -t . -v
+
+# The two backtests CI runs
 python scripts/run_backtest.py --data synthetic --candles 5000 --seed 7
-python scripts/research.py --symbol EURUSD=X --interval 1d --range 10y --folds 4
+python scripts/run_backtest.py --candles 3000 --seed 3 --dna strategies/ema_cross_eurusd.json
+
+# Core contract check (green on Python 3.10-3.12; Python 3.15 renders Optional[X] as X | None)
+python -m aurora.core_contract
+
+# Local server: SQLite at aurora.db, durability ledger beside it
+python -m aurora.web.server --port 8000
 ```
 
-The last command re-fetches the data, reruns 81 configurations, the walk-forward,
-the overfitting checks, and rewrites `docs/RESEARCH_DAILY.md`. If a number in this
-README disagrees with that output, the script is right and the README is stale.
+On Python 3.10–3.12 (the CI matrix) the suite and contract check are green. On Python 3.15/Windows the suite reports the 2 failures and 13 errors listed above; see the audit for the exact test names and causes.
 
-## Results
+### Docker
 
-Walk-forward only: parameters chosen on the past, traded on the block after it,
-8-bar embargo, 0.2 pip spread, 0.1 pip stop slippage, next-bar-open fills.
+```bash
+cd aurora_v2
+docker build -t aurora .
+docker run --rm -p 8000:8000 -v aurora_data:/data aurora
+```
 
-| | EURUSD 1h / 2 years | EURUSD 1d / 10 years |
-| --- | --- | --- |
-| out-of-sample trades | 115 | 25 |
-| profit factor | 1.11 | 0.42 |
-| net P&L on 10,000 | +408.13 | −557.56 |
-| Sharpe / max drawdown | 0.36 / 6.86% | −0.63 / 7.85% |
-| p-value | 0.579 | 0.071 |
-| PBO (probability of backtest overfitting) | 0.27 | 0.50 |
-| deflated Sharpe | 0.000 | 0.000 |
-| in-sample best of 81 configs | Sharpe 1.52 | Sharpe 0.66 |
-
-The in-sample winner looks like a strategy. One block later, with parameters
-chosen only on prior data, it is a coin flip. **MinBTL** explains why: 81 trials
-at a target Sharpe of 1.0 need about 6 years of data; the hourly series has 2.8.
+The image runs as non-root UID 10001, exposes `/healthz`, and stores SQLite under `/data` (`AURORA_DB`). It does **not** include `cryptography`, so `aurora.saas.vault` fails closed by design. Render's free blueprint stores data in `/tmp` and is demo-only; Render paid and `fly.toml` mount a persistent disk. Automated backup, restore drills, HA, KMS and alerting are not implemented.
 
 ## Architecture
 
 ```
-data ──► strategies ──► risk ──► execution ──► journal ──► metrics
- │            │           │          │            │           │
- │            └─ proposal └─ veto    └─ fill    └─ reason  └─ validation
- └─ candles, provenance, cleanliness report
+data → analysis → decision/advice → risk → execution → ledger/audit
+  │        │             │            │         │            │
+  │        │             │            │         │            └─ decision journal, hash-chained suitability ledger
+  │        │             │            │         └─ PaperBroker, ManualTicketBroker, order state/reconciliation
+  │        │             │            └─ unified gate, historical VaR/ES, crisis scenarios, brakes, position caps
+  │        │             └─ psychometrics + suitability + named allocation models + periodic review
+  │        └─ technical, fundamental, macro, factors, composite weighting
+  └─ data adapters (Yahoo/FRED/EDGAR/CSV/…) with SQLite cache and validation
 ```
 
-| Module | Responsibility | Key file |
+| Area | Modules under `aurora/` | Status notes |
 | --- | --- | --- |
-| `aurora/core` | candle types, event bus, event definitions | `events.py` |
-| `aurora/strategies` | strategy protocol, one-pass EMA cross, DNA (JSON) loader | `dna.py` |
-| `aurora/risk` | sizing from account risk, daily and total limits, kill switch | `engine.py` |
-| `aurora/execution` | broker protocol and paper broker (spread, slippage, gaps) | `paper.py` |
-| `aurora/journal` | append-only decision log, ids linking trade to decision | `decision_log.py` |
-| `aurora/backtest` | runner and metrics (realized and mark-to-market curves) | `runner.py` |
-| `aurora/validation` | walk-forward with embargo, PBO by CSCV | `walkforward.py`, `pbo.py` |
-| `aurora/data` | synthetic fixture, CSV adapter, Yahoo fetcher, cleaning | `validate.py` |
-| `aurora/stats.py` | Sharpe, Sortino, Calmar, t-test, PSR, DSR, MinBTL | — |
+| Core & contracts | `core/`, `core_contract.py`, `governance/` | Backtest, stats, model cards, status/progress/benchmark reports |
+| Data & analysis | `data/`, `analysis/`, `signals/`, `research/`, `validation/` | 19 data modules; free adapters and CSV; no licensed survivorship-free panel |
+| Advice, portfolio & risk | `advice/`, `portfolio/`, `risk/`, `advisory/` | 7 models, balance sheet, review cadences, historical VaR/ES, scenarios, brakes |
+| Execution & journal | `execution/`, `journal/`, `monitoring/` | Paper/manual tickets and reconciliation only; no live broker wiring |
+| Suitability & governance | `institutional/suitability_governance.py`, `institutional/suitability_store.py`, `saas/kyc.py` | Durable SQLite append-only ledger per `(tenant, assessment_id)`; precheck required only at `/api/suitability/precheck` |
+| SaaS & security | `saas/auth_store.py`, `saas/auth.py`, `saas/customer_data.py`, `privacy.py`, `security.py`, `saas/vault.py` | `AuthStore` is durable production path; `auth.py` is the legacy in-memory service; AES vault is optional and not wired to the primary DB |
+| Web & mobile | `web/`, `../site/`, `../mobile/capacitor/` | Pure router `app.handle`, thin `server.py`, portal/dashboard/journal, PWA assets; Capacitor shell only, no built/signed APK/IPA |
+| Jurisdiction | `jurisdiction/` | Iran + global calendars, Decimal money, identifiers, market regimes |
 
-Design rules, enforced by tests: a strategy never sizes a position, risk never
-places an order, execution never invents a price, and no trade exists without a
-decision record.
+**Valid server entry point:** `python -m aurora.web.server` from `aurora_v2/` (or `python main.py` from the repository root). The old prototypes `run_aurora.py` and `aurora_v2/main.py` are stale/broken and must not be used; archiving them is open P0-03 work.
 
-## Execution model — the part that decides the result
+## Security and data-protection posture
 
-- a signal is generated on the close of bar *i*; the order fills at the **open of bar *i+1***
-- entry pays half the spread, exit pays the other half
-- a bar that gaps through the stop fills **at the open**, not at the stop
-- stop fills take adverse slippage; target fills do not
-- a bar touching both stop and target closes at the **stop**
-- commissions are charged on both legs and sit inside trade pnl
-- `final_equity == starting_balance + sum(trade.pnl)` is asserted by a test
+Implemented and tested in code:
 
-## Risk rules, in the order they are checked
+- PBKDF2-HMAC-SHA256 password hashing (260,000 rounds, per-user salt, constant-time comparison) and uniform failure response for unknown user/wrong password.
+- Durable SQLite sessions storing only SHA-256 hashes of random tokens, with expiry, revocation, rotation, and HttpOnly / SameSite=Strict cookies (Secure on HTTPS).
+- TOTP (6 digits, 30 s, ±1 step, replay-step rejection) enforced at login by `AuthStore`; account lock after 5 failures for 15 minutes.
+- Security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, no-store), 64 KB body cap before parsing, 60 req/min in-process rate limiter.
+- Redaction and HMAC pseudonymisation (fail-closed without key), field classification (unknown fields treated as confidential), hash-chained audit journal.
+- Fail-closed suitability precheck at `POST /api/suitability/precheck` and a durable append-only SQLite ledger with hash chain, `BEFORE UPDATE/DELETE` triggers, checkpoints and HTTP 409/503 on conflict/corruption.
+- Optional AES-256-GCM field vault (`saas/vault.py`) that refuses to operate without `cryptography` and a valid `AURORA_VAULT_KEY`.
 
-1. kill switch active → nothing trades until a human resets it
-2. total drawdown cap → the switch trips itself
-3. stop on the losing side of entry → rejected
-4. daily loss cap reached → done for the day
-5. daily trade cap → churn is a cost centre
-6. max open positions / one position per symbol
-7. notional above `equity × max_leverage`
-8. size rounds to zero
+Open gaps (do not claim these as done):
 
-`units = equity × risk_per_trade_pct / |entry − stop|`. There is no fixed lot
-anywhere in the codebase, and every rejection is written into the decision log
-with its reason.
+- Primary SQLite database and `users.totp_secret` are plaintext; the AES vault is not wired into the main store or backups.
+- No Postgres/RLS, no real multi-tenancy in the primary DB; SQLite has a single writer.
+- `/api/proposal` and allocation are not yet forced through the suitability gate; ledger has no digital signature, trusted timestamp, external anchor or authenticated reviewer identity.
+- KYC is deterministic checks only (national-ID checksum, card Luhn, IBAN shape, age, document expiry); sanctions/PEP/document/liveness providers are not connected and screening returns `unavailable`, never green.
+- No Passkey/WebAuthn, SSO/OIDC/SAML, recovery codes, admin RBAC or admin MFA enforcement; legacy in-memory `AuthService` still exists alongside `AuthStore`.
+- No DSAR export/delete workflow, automated retention, DPIA, SIEM/alerting, on-call runbook, independent penetration test, SAST/DAST or dependency/image scanning. Rate limiting is in-process only.
+- Known code/docs debt: OpenAPI diverges from the router; `saas/db_security_bridge.py` imports a non-existent module; duplicate legacy psychology/auth paths remain.
 
-## Validation methodology
+## Client journey and HTTP surface
 
-| Tool | What it prevents |
-| --- | --- |
-| walk-forward with 8-bar embargo | choosing parameters with hindsight, and leaking open positions across the boundary |
-| CSCV probability of backtest overfitting | mistaking a lucky parameter for a good one (published rejection level 0.05; our working ceiling 0.10) |
-| deflated Sharpe (Bailey & López de Prado) | ignoring how many configurations were tried |
-| PSR, t-statistic, confidence interval | reporting a mean return that cannot be distinguished from zero |
-| MinBTL | searching 81 configurations on 2.8 years of data, which cannot prove anything |
-| trade-level review | accepting a result nobody has looked through |
+- Canonical assessment: `GET /api/assessment` (24 items / 6 dimensions, consent required, complete answers only, `validated=False`), `POST /api/assess`.
+- Identity precheck: `POST /api/identity` (deterministic checks only).
+- Suitability precheck: `POST /api/suitability/precheck` (gate + durable ledger; 409 conflict, 503 corrupted ledger).
+- Proposal: `POST /api/proposal` (7 models, 9 currencies, 335 instruments; **not yet gated by suitability**).
+- Risk/reporting: `POST /api/risk`, `POST /api/report`, `POST /api/balance-sheet`, `GET /api/model-cards`, `POST /api/order`, `POST /api/drift`.
+- Accounts/MFA: `/api/register`, `/api/login`, `/api/logout`, `/api/mfa/enroll|confirm|disable`; portal `/app` requires the HttpOnly cookie.
+- Legacy/retired: `/api/questionnaire` returns `410`; `/api/onboard` and `/api/rebalance` are deprecated with `Deprecation` headers and are not the canonical journey. The 12 life items are not yet wired to the canonical API.
+- `openapi.json` declares 18 routes but has known divergences (`/api/languages` auth, `/api/portfolio`, `/api/i18n`).
 
-## Gates
+## Remaining work and roadmap (summary)
 
-| Gate | Pass condition | Status |
+Priority order: **(1) cybersecurity, customer/data protection and authentication; (2) psychology-aligned risk and portfolio design; (3) best technical/fundamental analysis on licensed, trustworthy data.**
+
+| Step | Scope | Exit gate |
 | --- | --- | --- |
-| V0 measurement | realistic costs, risk limits, decision log, CI | passed |
-| V1 edge | OOS PF ≥ 1.3 · ≥300 trades · ≥20 symbols · ≥10 years · DSR ≥ 0.95 · PBO ≤ 0.10 · MinBTL satisfied | 0 of 7 |
-| V2 execution | 90 days or 200 paper trades; measured slippage within 50% of the model; journal reconciled with statements | blocked on broker |
-| V3 small capital | V1 + V2; ≤ 2,000 USD; 0.25% risk; 10% kill switch | not started |
-| V4 scale | live PF ≥ 1.2 over 200 trades, stable TCA | not started |
+| 0. Truth & hygiene (1–2 weeks) | Reconcile README/STATUS/PROGRESS/SECURITY (this docs PR starts it), add `LICENSE`/ownership decision, remove dead code and parallel legacy paths, fix Python 3.15/Windows test issues | No conflicting numbers, one entry point, owner-approved license file, CI green |
+| 1. Mandatory suitability + real crypto + reviewer identity (2–4 weeks) | Force `/api/proposal` and allocation through the gate; AES at rest for primary DB/TOTP secret/ledger/backups; key rotation; external anchor + trusted timestamp; RBAC/SSO/MFA for reviewers | Negative tests: no proposal without policy/consent/verified evidence; no plaintext PII; tamper/truncation detected with external anchor |
+| 2. Production data platform (3–5 weeks) | Postgres + RLS, real multi-tenancy, distributed rate limiting, backup/restore drill, metrics/alerting/SIEM, on-call runbook, independent pentest, SAST/DAST/dependency/image scanning | Tenant-isolation tests, successful restore drill, alert fired on test event, pentest report with zero P0, 100+ user load test |
+| 3. Web/mobile maturity (3–4 weeks; parallel) | Playwright E2E, WCAG 2.2 AA/contrast/keyboard/screen-reader checks, signed native app only after pilot demand | E2E + accessibility report in CI, installable signed build with device tests |
+| 4. Psychometric validation (8–16+ weeks; parallel research) | Wire 12 life items; reliability (α/ω), test–retest, factor structure, Persian norms, convergent validity; retire legacy tools | Published validation report with adequate N; `validated=True` only after publication |
+| 5. Licensed data + broker pilot + Gate V1/V2 (8–24+ weeks; external/budget) | Licensed survivorship-free panel, data-rights gate, temporal integrity; paper/broker pilot with measured slippage and statement reconciliation; pre-registered edge research | V1: OOS PF≥1.3, ≥300 OOS trades, ≥20 symbols, ≥10 years clean data, DSR≥0.95, PBO≤0.1, MinBTL satisfied; V2: 90 days or 200 paper trades with reconciled TCA |
+| 6. V3/V4 only after V1+V2+legal+security | Small real capital under strict limits, then scale | Separate gate review; never before V1, V2, license and security gates |
 
-Full detail and the capital doctrine are in the vision document.
+**Stop rules:** no real capital before V1+V2+license+security; no real customer data before encryption/RLS/monitoring/backup; no `validated=True` or clinical/regulatory use before psychometric validation; until legal review/license, AURORA is a research/analytics tool only. Full details are in [`docs/FULL_AUDIT_2026-12-30.md`](docs/FULL_AUDIT_2026-12-30.md) sections 5–6.
 
-## Run it on your own data
+## Provenance, license and disclaimer
 
-```bash
-python scripts/run_backtest.py --data csv --csv path/to/EURUSD_M5.csv \
-    --dna strategies/ema_cross_eurusd.json --out runs/eurusd/decisions.jsonl
-```
-
-The CSV adapter accepts `ts,open,high,low,close[,volume]` with common header
-aliases and epoch or ISO timestamps.
-
-## Add a strategy without touching the engine
-
-Write a JSON DNA file: type, parameters, risk limits. The loader validates it,
-`DnaError` explains exactly what is wrong, and the same walk-forward machinery
-applies without code changes. That is the "strategy as data" idea AURORA always
-claimed and did not have.
-
-## Repository layout
-
-```
-aurora_v2/
-  aurora/            the package (see Architecture)
-  strategies/        DNA files; adding a variant is a JSON file
-  scripts/           run_backtest.py, research.py, equity_svg.py
-  tests/             64 stdlib tests
-  docs/              vision, review, research reports, positioning, broker setup
-  datasets/          pinned cleaned series so results are reproducible
-  results/           OOS trades, equity curves, SVG charts
-.github/workflows/   CI: 3 Python versions, tests, two smoke backtests
-```
-
-## Roadmap, in order, no skipping
-
-1. swap/financing in the cost model, then a portfolio layer with correlation-aware exposure
-2. a premise with an economic reason (carry, session liquidity, volatility premium), pre-registered before touching data
-3. multi-symbol, 10+ year walk-forward with the trial count declared up front
-4. paper execution with an order state machine and measured TCA
-5. small live capital only after V1 and V2 both clear
-
-## What is deliberately not here
-
-No multi-agent "AI council", no self-improving architecture, no microservices, no
-dashboard, no cloud. Each would add surface area without adding expectancy. The
-conditions for revisiting any of them are written down in the vision document.
-
-## For a buyer or investor
-
-What you can verify today: the code, the tests, the two research reports, and the
-fact that the system reports "no edge" about its own strategy. What does not exist
-yet: a track record, live execution, measured transaction costs. Anyone pricing
-this as a profitable bot today is pricing something that is not in the repository.
-
-## Requirements and contribution
-
-Python 3.10+. No runtime dependencies, by design: `requirements.txt` is empty and
-the measured core must stay reproducible. Tests use stdlib `unittest`; CI runs them
-on 3.10, 3.11 and 3.12. Architecture changes to `core`, `risk` or `execution` need
-a short ADR: decision, alternatives, effect on results, rollback.
-
-## Disclaimer
-
-Research software. Nothing here is investment advice, and the measured results
-show no proven edge. Trading foreign exchange with leverage can lose more than
-the account holds.
-
-## Decision record
-
-Every decision taken so far, with its reason and its revision, is consolidated in
-[`docs/DECISIONS_LOG.md`](docs/DECISIONS_LOG.md): asset scope (206 instruments across
-9 classes), free versus keyed data sources, the verdict on each third-party site, the
-LLM router policy, the security doctrine, the real cost model, the gates, and the four
-core contracts nothing is allowed to break.
-
-## ممیزی پنل هفت‌نفره (۵ دسامبر ۲۰۲۶)
-
-ویرایش ۱.۰ در `docs/PANEL_REVIEW_v1.md`: هفت نقش حرفه‌ای، ۱۸ قابلیت مقایسه‌شده با پلتفرم‌های مرجع،
-۱۵ ضعف ثبت‌شده با شاهد، و ۱۰ مرحله باقی‌مانده با گیت خروج.
-
-| مرحله | عنوان | وضعیت |
-| --- | --- | --- |
-| M1 | TOTP و رمزنگاری فیلدهای حساس | بعدی |
-| M2 | VaR تاریخی و سناریوهای بحران | صف |
-| M3 | گزارش PDF و کارمزد واقعی | صف |
-| M4 | اعتبارسنجی پرسشنامه (کرونباخ) | صف |
-| M5 | دسترس‌پذیری و اپ بومی | صف |
-| M6 | Postgres و میزبان پایدار | نیازمند تصمیم |
-| M7 | پایش و هشدار | صف |
-| M8 | اجرای واقعی سفارش | نیازمند دسترسی |
-| M9 | لبه اثبات‌شده | در جریان (شبانه) |
-| M10 | مجوز و امانت‌داری | بیرونی |
-
-سایت زنده دمو: https://aurora-d70y.onrender.com
-
+- `AURORA_PROJECT` is the sole product repository; `NEXORA` and `aurora-quant-platform` are donors only. Adaptations require a provenance row in [`docs/DONOR_PROVENANCE.md`](docs/DONOR_PROVENANCE.md), tests, and a separate PR. NEXORA's owner permission is recorded; no NEXORA code has been copied so far — only patterns re-implemented. `aurora-quant-platform` is MIT-licensed.
+- **License:** no `LICENSE` file exists in this repository. The old README's MIT claim was unsupported; do not treat the code as MIT-licensed or commercially usable until the owner resolves ownership and adds a license file.
+- **Disclaimer:** research software in progress. Nothing here is investment, legal or tax advice, a solicitation, or a guarantee of returns. Investing can lose principal. No real customer data or real capital has been processed.
