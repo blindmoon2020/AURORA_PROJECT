@@ -100,8 +100,10 @@ def summary() -> Dict[str, object]:
 
 def render_markdown() -> str:
     data = summary()
-    lines = [f"# پیشرفت AURORA — {data['passed']} از {data['total']} "
-             f"({data['score_pct']}٪)", ""]
+    lines = [f"# چک‌لیست وجود قابلیت‌های AURORA — {data['passed']} از {data['total']} "
+             f"({data['score_pct']}٪)", "",
+             "> این عدد سنجهٔ آمادگی مهندسی، امنیت یا تولید نیست؛ فقط وجود نمادهای کد را "
+             "می‌سنجد. ممیزی کامل: `docs/FULL_AUDIT_2026-12-30.md`.", ""]
     for c in data["checks"]:
         mark = "✅" if c["ok"] else "⛔"
         lines.append(f"| {mark} | {c['label']} | {c['detail']} | `{c['owner']}` |")

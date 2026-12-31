@@ -101,6 +101,11 @@ class ProgressTests(unittest.TestCase):
         for check in pr.checks():
             self.assertIn(check.label, md)
 
+    def test_markdown_states_it_is_not_a_readiness_audit(self):
+        md = pr.render_markdown()
+        self.assertIn("سنجهٔ آمادگی مهندسی، امنیت یا تولید نیست", md)
+        self.assertIn("docs/FULL_AUDIT_2026-12-30.md", md)
+
 
 if __name__ == "__main__":
     unittest.main()
