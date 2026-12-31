@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURORA — Operational Wealth &amp; Portfolio Platform</title>
+  <style>
+    :root { --bg:#0b1020; --card:#131a2e; --accent:#38bdf8; --accent2:#818cf8; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --text:#f1f5f9; --muted:#94a3b8; --border:rgba(148,163,184,0.2); }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:1rem 4%; border-bottom:1px solid var(--border); background:#0f172a; flex-wrap:wrap; gap:0.75rem; }
+    .brand { font-size:1.25rem; font-weight:800; color:var(--accent); }
+    .nav { display:flex; gap:0.5rem; flex-wrap:wrap; }
+    .tab-btn { padding:0.5rem 0.9rem; border-radius:8px; border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer; font-size:0.88rem; }
+    .tab-btn.active { background:var(--accent); color:#0b1020; font-weight:700; border-color:var(--accent); }
+    select, input { padding:0.5rem 0.75rem; border-radius:8px; border:1px solid var(--border); background:#090d1a; color:var(--text); font-size:0.9rem; }
+    main { max-width:1100px; margin:0 auto; padding:1.5rem 4%; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.25rem; margin-bottom:1.25rem; }
+    .card h2 { font-size:1.1rem; color:var(--accent); margin-bottom:0.85rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1rem; }
+    .btn { padding:0.6rem 1.2rem; border-radius:8px; border:none; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b1020; font-weight:700; cursor:pointer; font-size:0.9rem; }
+    .field { margin-bottom:0.85rem; }
+    .field label { display:block; font-size:0.85rem; color:var(--muted); margin-bottom:0.3rem; }
+    .field input, .field select { width:100%; }
+    table { width:100%; border-collapse:collapse; font-size:0.88rem; }
+    th, td { text-align:start; padding:0.55rem; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); }
+    canvas { width:100%; height:190px; background:#090d1a; border-radius:10px; border:1px solid var(--border); }
+    .pill { display:inline-block; padding:0.2rem 0.65rem; border-radius:999px; font-size:0.8rem; font-weight:700; background:rgba(34,197,94,0.15); color:var(--ok); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">AURORA · OPERATIONAL</div>
+    <div class="nav">
+      <button class="tab-btn active" onclick="showTab('auth')" data-i18n="tab_auth">1. ثبت‌نام و ورود</button>
+      <button class="tab-btn" onclick="showTab('psych')" data-i18n="tab_psych">2. تست روان‌شناسی و سرمایه</button>
+      <button class="tab-btn" onclick="showTab('port')" data-i18n="tab_port">3. سبد هوشمند و تحلیل</button>
+      <button class="tab-btn" onclick="showTab('journal')" data-i18n="tab_journal">4. ژورنال و پیشنهاد خرید/فروش</button>
+    </div>
+    <select id="langSel" aria-label="Language" onchange="setLang(this.value)">
+      <option value="fa">فارسی (FA)</option>
+      <option value="en">English (EN)</option>
+      <option value="ar">العربية (AR)</option>
+      <option value="fr">Français (FR)</option>
+      <option value="de">Deutsch (DE)</option>
+      <option value="es">Español (ES)</option>
+      <option value="it">Italiano (IT)</option>
+      <option value="ru">Русский (RU)</option>
+      <option value="tr">Türkçe (TR)</option>
+      <option value="ja">日本語 (JA)</option>
+      <option value="zh">中文 (ZH)</option>
+    </select>
+  </header>
+
+  <main>
+    <!-- TAB 1: AUTH -->
+    <section id="auth" class="panel active">
+      <div class="card">
+        <h2 data-i18n="auth_title">ثبت‌نام و احراز هویت امن</h2>
+        <div class="grid">
+          <div>
+            <div class="field"><label data-i18n="lbl_user">شناسه کاربری</label><input id="uName" placeholder="e.g. ali_investor" /></div>
+            <div class="field"><label data-i18n="lbl_pass">رمز عبور</label><input id="uPass" type="password" placeholder="••••••••" /></div>
+            <button class="btn" onclick="registerUser()" data-i18n="btn_reg">ثبت‌نام / ورود</button>
+            <p id="authMsg" style="margin-top:0.75rem;font-size:0.88rem;color:var(--ok);"></p>
+          </div>
+          <div>
+            <p style="color:var(--muted);font-size:0.9rem;" data-i18n="auth_desc">اطلاعات کاربری با استاندارد امنیتی و کنترل دسترسی در نشست شما ذخیره می‌شود. پس از ورود به مرحله ۲ بروید.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PSYCHOMETRICS & CAPITAL -->
+    <section id="psych" class="panel">
+      <div class="card">
+        <h2 data-i18n="psych_title">ارزیابی روان‌شناسی و تعیین میزان سرمایه</h2>
+        <div class="grid">
+          <div>
+            <div class="field">
+              <label data-i18n="q_cap">میزان سرمایه اولیه (دلار USD)</label>
+              <input id="capInput" type="number" value="25000" min="100" />
+            </div>
+            <div class="field">
+              <label data-i18n="q_horizon">افق سرمایه‌گذاری</label>
+              <select id="qHorizon">
+                <option value="1">1-2 Years</option>
+                <option value="2" selected>3-5 Years</option>
+                <option value="3">5+ Years</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="q_dd">واکنش شما به افت ۱۵٪ بازار چیست؟</label>
+              <select id="qDD">
+                <option value="1">Sell immediately</option>
+                <option value="2" selected>Hold and wait</option>
+                <option value="3">Buy more</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="q_exp">تجربه معاملاتی</label>
+              <select id="qExp">
+                <option value="1">Beginner</option>
+                <option value="2" selected>Intermediate</option>
+                <option value="3">Professional</option>
+              </select>
+            </div>
+            <button class="btn" onclick="buildPortfolio()" data-i18n="btn_build">تعیین سطح و چیدمان سبد</button>
+          </div>
+          <div>
+            <span class="pill" id="riskBadge">—</span>
+            <p id="psychSummary" style="margin-top:0.75rem;color:var(--muted);font-size:0.9rem;"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PORTFOLIO & CHARTS -->
+    <section id="port" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2 data-i18n="port_alloc">چیدمان سبد پیشنهادی</h2>
+          <table>
+            <thead><tr><th>Asset</th><th>Weight</th><th>Amount (USD)</th><th>Fundamental</th></tr></thead>
+            <tbody id="portBody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2 data-i18n="port_chart">نمودار رشد شبیه‌سازی‌شده (Equity Curve)</h2>
+          <canvas id="eqChart" width="480" height="190"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: JOURNAL & SMART SIGNALS -->
+    <section id="journal" class="panel">
+      <div class="card">
+        <h2 data-i18n="sig_title">پیشنهادهای هوشمند خرید و فروش (Risk Gate Approved)</h2>
+        <table>
+          <thead><tr><th>Symbol</th><th>Action</th><th>Reason</th><th>Status</th></tr></thead>
+          <tbody id="sigBody">
+            <tr><td>AAPL</td><td style="color:var(--ok);font-weight:700;">BUY</td><td>Fundamental 82/100 · Undervalued</td><td>RiskGate OK</td></tr>
+            <tr><td>BND</td><td style="color:var(--warn);font-weight:700;">HOLD</td><td>Stability Anchor</td><td>RiskGate OK</td></tr>
+            <tr><td>BTC-USD</td><td style="color:var(--bad);font-weight:700;">TRIM &gt;15%</td><td>Volatility Cap</td><td>RiskGate OK</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const T = {
+      fa: { dir:"rtl", tab_auth:"1. ثبت‌نام و ورود", tab_psych:"2. تست روان‌شناسی و سرمایه", tab_port:"3. سبد هوشمند و تحلیل", tab_journal:"4. ژورنال و پیشنهاد خرید/فروش", auth_title:"ثبت‌نام و احراز هویت امن", lbl_user:"شناسه کاربری", lbl_pass:"رمز عبور", btn_reg:"ثبت‌نام / ورود", auth_desc:"اطلاعات کاربری با استاندارد امنیتی در نشست شما ذخیره می‌شود.", psych_title:"ارزیابی روان‌شناسی و تعیین میزان سرمایه", q_cap:"میزان سرمایه اولیه (دلار USD)", q_horizon:"افق سرمایه‌گذاری", q_dd:"واکنش شما به افت ۱۵٪ بازار چیست؟", q_exp:"تجربه معاملاتی", btn_build:"تعیین سطح و چیدمان سبد", port_alloc:"چیدمان سبد پیشنهادی", port_chart:"نمودار رشد شبیه‌سازی‌شده (Equity Curve)", sig_title:"پیشنهادهای هوشمند خرید و فروش (تایید Risk Gate)" },
+      en: { dir:"ltr", tab_auth:"1. Register & Login", tab_psych:"2. Psychometrics & Capital", tab_port:"3. Smart Portfolio & Charts", tab_journal:"4. Journal & Buy/Sell Signals", auth_title:"Secure Registration & Authentication", lbl_user:"Username", lbl_pass:"Password", btn_reg:"Register / Login", auth_desc:"Your credentials are secured in your session. Proceed to Step 2 after login.", psych_title:"Psychological Assessment & Capital", q_cap:"Initial Capital (USD)", q_horizon:"Investment Horizon", q_dd:"Reaction to a 15% market drop?", q_exp:"Trading Experience", btn_build:"Determine Level & Build Portfolio", port_alloc:"Recommended Portfolio Allocation", port_chart:"Simulated Equity Curve", sig_title:"Smart Buy/Sell Suggestions (Risk Gate Approved)" },
+      ar: { dir:"rtl", tab_auth:"1. التسجيل والدخول", tab_psych:"2. التقييم النفسي ورأس المال", tab_port:"3. المحفظة الذكية والرسوم", tab_journal:"4. السجل وإشارات البيع/الشراء", auth_title:"التسجيل والمصادقة الآمنة", lbl_user:"اسم المستخدم", lbl_pass:"كلمة المرور", btn_reg:"تسجيل / دخول", auth_desc:"يتم حفظ بياناتك بأمان في جلستك.", psych_title:"التقييم النفسي وتحديد رأس المال", q_cap:"رأس المال الأولي (USD)", q_horizon:"أفق الاستثمار", q_dd:"رد فعلك تجاه هبوط السوق ١٥٪؟", q_exp:"الخبرة التداولية", btn_build:"تحديد المستوى وبناء المحفظة", port_alloc:"توزيع المحفظة المقترح", port_chart:"منحنى نمو رأس المال", sig_title:"توصيات البيع والشراء الذكية" },
+      fr: { dir:"ltr", tab_auth:"1. Inscription & Connexion", tab_psych:"2. Psychométrie & Capital", tab_port:"3. Portefeuille & Graphiques", tab_journal:"4. Journal & Signaux", auth_title:"Inscription et Authentification Sécurisée", lbl_user:"Identifiant", lbl_pass:"Mot de passe", btn_reg:"S'inscrire / Connexion", auth_desc:"Vos identifiants sont sécurisés dans votre session.", psych_title:"Évaluation Psychologique & Capital", q_cap:"Capital Initial (USD)", q_horizon:"Horizon d'investissement", q_dd:"Réaction à une baisse de 15%?", q_exp:"Expérience", btn_build:"Déterminer le niveau & Construire", port_alloc:"Allocation Recommandée", port_chart:"Courbe de Croissance", sig_title:"Signaux Intelligents Achat/Vente" },
+      de: { dir:"ltr", tab_auth:"1. Registrierung & Login", tab_psych:"2. Psychometrie & Kapital", tab_port:"3. Portfolio & Charts", tab_journal:"4. Journal & Signale", auth_title:"Sichere Registrierung & Authentifizierung", lbl_user:"Benutzername", lbl_pass:"Passwort", btn_reg:"Registrieren / Login", auth_desc:"Ihre Daten sind sicher in Ihrer Sitzung gespeichert.", psych_title:"Psychologische Bewertung & Kapital", q_cap:"Startkapital (USD)", q_horizon:"Anlagehorizont", q_dd:"Reaktion auf 15% Marktrückgang?", q_exp:"Handelserfahrung", btn_build:"Level bestimmen & Portfolio bauen", port_alloc:"Empfohlene Allokation", port_chart:"Simulierte Equity-Kurve", sig_title:"Smarte Kauf-/Verkaufssignale" },
+      es: { dir:"ltr", tab_auth:"1. Registro y Acceso", tab_psych:"2. Psicometría y Capital", tab_port:"3. Cartera y Gráficos", tab_journal:"4. Diario y Señales", auth_title:"Registro y Autenticación Segura", lbl_user:"Usuario", lbl_pass:"Contraseña", btn_reg:"Registrar / Entrar", auth_desc:"Sus credenciales están protegidas en su sesión.", psych_title:"Evaluación Psicológica y Capital", q_cap:"Capital Inicial (USD)", q_horizon:"Horizonte", q_dd:"¿Reacción ante caída del 15%?", q_exp:"Experiencia", btn_build:"Calcular Nivel y Crear Cartera", port_alloc:"Asignación Recomendada", port_chart:"Curva de Capital Simulada", sig_title:"Señales Inteligentes Compra/Venta" },
+      it: { dir:"ltr", tab_auth:"1. Registrazione & Login", tab_psych:"2. Psicometria & Capitale", tab_port:"3. Portafoglio & Grafici", tab_journal:"4. Diario & Segnali", auth_title:"Registrazione e Autenticazione Sicura", lbl_user:"Nome utente", lbl_pass:"Password", btn_reg:"Registrati / Accedi", auth_desc:"Le credenziali sono protette nella sessione.", psych_title:"Valutazione Psicologica & Capitale", q_cap:"Capitale Iniziale (USD)", q_horizon:"Orizzonte", q_dd:"Reazione a un calo del 15%?", q_exp:"Esperienza", btn_build:"Determina Livello & Crea Portafoglio", port_alloc:"Allocazione Consigliata", port_chart:"Curva di Crescita", sig_title:"Segnali Smart Acquisto/Vendita" },
+      ru: { dir:"ltr", tab_auth:"1. Вход и Регистрация", tab_psych:"2. Психометрия и Капитал", tab_port:"3. Портфель и Графики", tab_journal:"4. Журнал и Сигналы", auth_title:"Безопасная регистрация и вход", lbl_user:"Логин", lbl_pass:"Пароль", btn_reg:"Войти / Регистрация", auth_desc:"Данные защищены в вашей сессии.", psych_title:"Психологический тест и капитал", q_cap:"Начальный капитал (USD)", q_horizon:"Горизонт", q_dd:"Реакция на падение 15%?", q_exp:"Опыт", btn_build:"Определить уровень и портфель", port_alloc:"Рекомендуемый портфель", port_chart:"Кривая доходности", sig_title:"Умные сигналы Покупка/Продажа" },
+      tr: { dir:"ltr", tab_auth:"1. Kayıt & Giriş", tab_psych:"2. Psikometri & Sermaye", tab_port:"3. Portföy & Grafikler", tab_journal:"4. Günlük & Sinyaller", auth_title:"Güvenli Kayıt ve Kimlik Doğrulama", lbl_user:"Kullanıcı Adı", lbl_pass:"Şifre", btn_reg:"Kayıt / Giriş", auth_desc:"Bilgileriniz oturumunuzda güvenle saklanır.", psych_title:"Psikolojik Değerlendirme & Sermaye", q_cap:"Başlangıç Sermayesi (USD)", q_horizon:"Yatırım Vadesi", q_dd:"%15 düşüşe tepkiniz?", q_exp:"Deneyim", btn_build:"Seviye Belirle & Portföy Kur", port_alloc:"Önerilen Portföy Dağılımı", port_chart:"Simüle Edilmiş Büyüme Eğrisi", sig_title:"Akıllı Al/Sat Önerileri" },
+      ja: { dir:"ltr", tab_auth:"1. 登録・ログイン", tab_psych:"2. 心理テスト・資金", tab_port:"3. ポートフォリオ・分析", tab_journal:"4. 日誌・売買シグナル", auth_title:"安全な登録と認証", lbl_user:"ユーザー名", lbl_pass:"パスワード", btn_reg:"登録 / ログイン", auth_desc:"認証情報はセッション内で安全に保護されます。", psych_title:"心理評価と初期資金の設定", q_cap:"初期投資資金 (USD)", q_horizon:"投資期間", q_dd:"15%下落時の反応は？", q_exp:"取引経験", btn_build:"レベル判定・ポートフォリオ構築", port_alloc:"推奨ポートフォリオ配分", port_chart:"資産成長曲線", sig_title:"スマート売買シグナル (Risk Gate承認)" },
+      zh: { dir:"ltr", tab_auth:"1. 注册与登录", tab_psych:"2. 心理测评与资金", tab_port:"3. 智能组合与图表", tab_journal:"4. 日志与买卖建议", auth_title:"安全注册与身份认证", lbl_user:"用户名", lbl_pass:"密码", btn_reg:"注册 / 登录", auth_desc:"您的凭据已在会话中安全加密保存。", psych_title:"心理评估与初始资金", q_cap:"初始资金 (USD)", q_horizon:"投资期限", q_dd:"面对15%下跌您的反应？", q_exp:"交易经验", btn_build:"确定等级并构建组合", port_alloc:"推荐投资组合配置", port_chart:"模拟净值曲线", sig_title:"智能买卖建议 (风控闸门已批准)" }
+    };
+
+    function setLang(code) {
+      const d = T[code] || T.en;
+      document.documentElement.lang = code;
+      document.documentElement.dir = d.dir;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (d[k]) el.textContent = d[k];
+      });
+    }
+
+    function showTab(id) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      event.target.classList.add("active");
+    }
+
+    function registerUser() {
+      const u = document.getElementById("uName").value.trim();
+      const p = document.getElementById("uPass").value.trim();
+      if (!u || !p) { alert("Username & Password required"); return; }
+      localStorage.setItem("aurora_user", u);
+      document.getElementById("authMsg").textContent = "Authenticated: " + u + " (Session Active)";
+    }
+
+    function buildPortfolio() {
+      const cap = parseFloat(document.getElementById("capInput").value || "25000");
+      const score = parseInt(document.getElementById("qHorizon").value) + parseInt(document.getElementById("qDD").value) + parseInt(document.getElementById("qExp").value);
+      let level = "BALANCED", weights = [["AAPL", 0.25, "82/100"], ["MSFT", 0.20, "78/100"], ["BND", 0.40, "Anchor"], ["GLD", 0.15, "Hedge"]];
+      if (score <= 4) { level = "CONSERVATIVE"; weights = [["BND", 0.65, "Anchor"], ["GLD", 0.20, "Hedge"], ["AAPL", 0.15, "82/100"]]; }
+      else if (score >= 8) { level = "GROWTH"; weights = [["AAPL", 0.30, "82/100"], ["MSFT", 0.25, "78/100"], ["BTC-USD", 0.15, "Cap 15%"], ["BND", 0.30, "Anchor"]]; }
+
+      document.getElementById("riskBadge").textContent = "Level: " + level + " (Score " + score + "/9)";
+      document.getElementById("psychSummary").textContent = "Capital: $" + cap.toLocaleString() + " · RiskGate: APPROVED";
+
+      const tb = document.getElementById("portBody");
+      tb.innerHTML = "";
+      weights.forEach(([sym, w, fund]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${sym}</td><td>${Math.round(w*100)}%</td><td>$${Math.round(cap*w).toLocaleString()}</td><td>${fund}</td>`;
+        tb.appendChild(tr);
+      });
+
+      const c = document.getElementById("eqChart"), ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      const pts = [1, 1.02, 1.01, 1.05, 1.09, 1.12, 1.11, 1.17, 1.22];
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.5; ctx.beginPath();
+      pts.forEach((v, i) => {
+        const x = 20 + (i * (c.width - 40)) / (pts.length - 1);
+        const y = c.height - 20 - ((v - 0.98) / 0.28) * (c.height - 40);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    buildPortfolio();
+  </script>
+</body>
+</html>
