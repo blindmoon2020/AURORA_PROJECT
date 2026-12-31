@@ -333,3 +333,28 @@ def questionnaire_payload() -> List[dict]:
              "dimension_label": DIMENSION_LABELS[it.dimension],
              "options": [{"index": i, "label": label} for i, label in enumerate(it.options)]}
             for it in ITEMS]
+
+
+def assess_canonical_with_life(
+    answers: Dict[str, int],
+    life_answers: Optional[Dict[str, int]] = None,
+    *,
+    consent: bool = False,
+) -> Dict[str, Any]:
+    """Run canonical 24-item assessment and optionally combine with 12-item life context."""
+    profile = assess(answers, consent=consent)
+    result: Dict[str, Any] = {
+        "overall": profile.overall,
+        "segment": profile.segment.key,
+        "dimensions": dict(profile.dimensions),
+        "flags": list(profile.flags),
+        "review_required": profile.review_required,
+        "models": list(profile.models),
+        "life": None,
+    }
+    if life_answers:
+        from aurora.advice.psy_life import assess_life, combine
+        life_prof = assess_life(life_answers)
+        result["life"] = combine(profile, life_prof)
+    return result
+
