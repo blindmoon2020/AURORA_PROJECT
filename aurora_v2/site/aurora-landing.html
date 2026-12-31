@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURORA — Institutional Wealth &amp; Risk Intelligence Platform</title>
+  <meta name="description" content="AURORA: Research-first, risk-centric wealth management and portfolio intelligence platform with independent Risk Gate, behavioral psychometrics, and immutable audit trail." />
+  <meta property="og:title" content="AURORA — Institutional Wealth &amp; Risk Intelligence" />
+  <meta property="og:description" content="Evidence before opinion. Risk before return. Decisions with accountability." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131a2e;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --border: rgba(148, 163, 184, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem 5%;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .brand { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); }
+    select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 3rem 5%; }
+    .hero { text-align: center; margin-bottom: 3.5rem; }
+    .hero h1 {
+      font-size: clamp(1.9rem, 4vw, 3rem);
+      font-weight: 800;
+      margin-bottom: 1rem;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p { color: var(--muted); max-width: 720px; margin: 0 auto 1.75rem; font-size: 1.08rem; }
+    .cta-row { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border-radius: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      font-size: 0.95rem;
+    }
+    .btn-primary { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #0b1020; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 3rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+    .card h3 { color: var(--accent); margin-bottom: 0.5rem; font-size: 1.05rem; }
+    .card p { color: var(--muted); font-size: 0.92rem; }
+    .demo-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+    }
+    .demo-box h2 { margin-bottom: 0.75rem; font-size: 1.25rem; }
+    .status-pill {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--ok);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    footer {
+      text-align: center;
+      padding: 2rem 5%;
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">AURORA</div>
+    <select id="langSelect" aria-label="Language">
+      <option value="fa">فارسی (FA)</option>
+      <option value="en">English (EN)</option>
+      <option value="ar">العربية (AR)</option>
+      <option value="fr">Français (FR)</option>
+      <option value="de">Deutsch (DE)</option>
+      <option value="es">Español (ES)</option>
+      <option value="it">Italiano (IT)</option>
+      <option value="ru">Русский (RU)</option>
+      <option value="tr">Türkçe (TR)</option>
+      <option value="ja">日本語 (JA)</option>
+      <option value="zh">中文 (ZH)</option>
+    </select>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1 id="heroTitle">پلتفرم هوشمند مدیریت ثروت و کنترل ریسک نهادی</h1>
+      <p id="heroSub">شواهد پیش از نظر. ریسک پیش از بازده. تصمیم‌های قابل حسابرسی با دروازه ریسک مستقل و روان‌سنجی رفتاری.</p>
+      <div class="cta-row">
+        <a href="portal.html" class="btn btn-primary" id="ctaPrimary">ورود به پرتال مشتری</a>
+        <button class="btn btn-outline" id="ctaDemo" onclick="runDemo()">اجرای دموی Risk Gate</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3 id="f1Title">دروازه ریسک مستقل</h3>
+        <p id="f1Desc">هیچ پیشنهاد سبدی بدون عبور از کنترل ریسک و صلاحیت‌سنجی تایید نمی‌شود.</p>
+      </div>
+      <div class="card">
+        <h3 id="f2Title">روان‌سنجی رفتاری</h3>
+        <p id="f2Desc">۲۴ سؤال کانونیکال + ۱۲ سؤال زمینه زندگی برای کشف سوگیری‌های سرمایه‌گذار.</p>
+      </div>
+      <div class="card">
+        <h3 id="f3Title">دفتر کل زنجیره‌هش</h3>
+        <p id="f3Desc">ثبت تغییرناپذیر تمام تصمیم‌ها، شواهد و سفارش‌های کاغذی برای حسابرسی قانونی.</p>
+      </div>
+      <div class="card">
+        <h3 id="f4Title">شبیه‌سازی مونت‌کارلو</h3>
+        <p id="f4Desc">تست استرس سبد و پل‌های کارگزاری (MT5، کریپتو، بورس تهران و دستی).</p>
+      </div>
+    </section>
+
+    <section class="demo-box">
+      <span class="status-pill" id="demoStatus">آماده اجرای شبیه‌سازی کاغذی (Paper-First)</span>
+      <h2 id="demoTitle">پیش‌نمایش زنده دروازه ریسک و مونت‌کارلو</h2>
+      <p id="demoOut" style="color: var(--muted); font-size: 0.95rem;">
+        برای مشاهده ارزیابی نمونه سبد، روی «اجرای دموی Risk Gate» کلیک کنید.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    AURORA Institutional Portfolio &amp; Wealth Intelligence · Paper-First · MIT License
+  </footer>
+
+  <script>
+    const I18N = {
+      fa: { dir: "rtl", title: "پلتفرم هوشمند مدیریت ثروت و کنترل ریسک نهادی", sub: "شواهد پیش از نظر. ریسک پیش از بازده. تصمیم‌های قابل حسابرسی با دروازه ریسک مستقل و روان‌سنجی رفتاری.", p: "ورود به پرتال مشتری", d: "اجرای دموی Risk Gate" },
+      en: { dir: "ltr", title: "Institutional Wealth & Risk Intelligence Platform", sub: "Evidence before opinion. Risk before return. Auditable decisions with an independent Risk Gate and behavioral psychometrics.", p: "Open Client Portal", d: "Run Risk Gate Demo" },
+      ar: { dir: "rtl", title: "منصة ذكاء إدارة الثروات والمخاطر المؤسسية", sub: "الأدلة قبل الرأي. المخاطر قبل العائد. قرارات قابلة للتدقيق مع بوابة مخاطر مستقلة.", p: "دخول بوابة العميل", d: "تشغيل عرض بوابة المخاطر" },
+      fr: { dir: "ltr", title: "Plateforme Institutionnelle de Gestion de Patrimoine et Risques", sub: "Les preuves avant l'opinion. Le risque avant le rendement. Décisions auditables.", p: "Portail Client", d: "Démo Risk Gate" },
+      de: { dir: "ltr", title: "Institutionelle Plattform für Vermögens- & Risiko-Intelligenz", sub: "Evidenz vor Meinung. Risiko vor Rendite. Prüfbare Entscheidungen mit unabhängigem Risk Gate.", p: "Kundenportal", d: "Risk-Gate-Demo" },
+      es: { dir: "ltr", title: "Plataforma Institucional de Gestión Patrimonial y Riesgos", sub: "Evidencia antes que opinión. Riesgo antes que retorno. Decisiones auditables.", p: "Portal de Cliente", d: "Demo Risk Gate" },
+      it: { dir: "ltr", title: "Piattaforma Istituzionale di Wealth & Risk Intelligence", sub: "Evidenza prima dell'opinione. Rischio prima del rendimento. Decisioni verificabili.", p: "Portale Clienti", d: "Demo Risk Gate" },
+      ru: { dir: "ltr", title: "Институциональная платформа управления капиталом и рисками", sub: "Факты важнее мнений. Риск важнее доходности. Проверяемые решения.", p: "Портал клиента", d: "Демо Risk Gate" },
+      tr: { dir: "ltr", title: "Kurumsal Varlık ve Risk Zekâsı Platformu", sub: "Görüşten önce kanıt. Getiriden önce risk. Bağımsız Risk Kapısı ile denetlenebilir kararlar.", p: "Müşteri Portalı", d: "Risk Kapısı Demosu" },
+      ja: { dir: "ltr", title: "機関投資家向け資産管理・リスクインテリジェンス基盤", sub: "意見より証拠。リターンよりリスク。独立したリスクゲートによる監査可能な意思決定。", p: "クライアントポータル", d: "Risk Gate デモ" },
+      zh: { dir: "ltr", title: "机构级财富管理与风险智能平台", sub: "证据优先于观点，风险优先于收益。独立风控闸门与可审计决策链。", p: "进入客户门户", d: "运行风控演示" }
+    };
+
+    const sel = document.getElementById("langSelect");
+    sel.addEventListener("change", () => {
+      const t = I18N[sel.value] || I18N.en;
+      document.documentElement.lang = sel.value;
+      document.documentElement.dir = t.dir;
+      document.getElementById("heroTitle").textContent = t.title;
+      document.getElementById("heroSub").textContent = t.sub;
+      document.getElementById("ctaPrimary").textContent = t.p;
+      document.getElementById("ctaDemo").textContent = t.d;
+    });
+
+    function runDemo() {
+      document.getElementById("demoStatus").textContent = "APPROVED · Risk Gate + Monte Carlo OK";
+      document.getElementById("demoOut").textContent =
+        "Weights: AAPL 20%, MSFT 20%, BND 60% | Max Drawdown: 12.0% <= 20.0% | Suitability: Verified | Evidence Hash: sha256:9f84...c21a";
+    }
+  </script>
+</body>
+</html>
