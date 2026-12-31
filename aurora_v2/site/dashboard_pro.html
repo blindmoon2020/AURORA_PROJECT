@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURORA Pro Dashboard — Charts &amp; Trading Journal</title>
+  <style>
+    :root { --bg:#0b1020; --card:#131a2e; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --text:#f1f5f9; --muted:#94a3b8; --border:rgba(148,163,184,0.18); }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:1.5rem 4%; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; border-bottom:1px solid var(--border); padding-bottom:1rem; }
+    .brand { font-size:1.3rem; font-weight:800; color:var(--accent); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:1.25rem; margin-bottom:1.5rem; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.25rem; }
+    .card h2 { font-size:1.05rem; color:var(--accent); margin-bottom:0.75rem; }
+    canvas { width:100%; height:200px; background:#090d1a; border-radius:10px; border:1px solid var(--border); }
+    table { width:100%; border-collapse:collapse; font-size:0.88rem; margin-top:0.75rem; }
+    th, td { text-align:start; padding:0.55rem; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); }
+    .form-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.5rem; }
+    input, select, button { padding:0.45rem 0.7rem; border-radius:8px; border:1px solid var(--border); background:#090d1a; color:var(--text); font-size:0.85rem; }
+    button { background:var(--accent); color:#0b1020; font-weight:700; cursor:pointer; border:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">AURORA PRO · Equity &amp; Journal</div>
+    <a href="aurora-landing.html" style="color:var(--muted);text-decoration:none;font-size:0.9rem;">← Home</a>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>نمودار رشد سرمایه (Equity Curve - Paper)</h2>
+      <canvas id="eqCanvas" width="500" height="200"></canvas>
+    </div>
+    <div class="card">
+      <h2>دیده‌بان بازار (Watchlist)</h2>
+      <table>
+        <thead><tr><th>Symbol</th><th>Price</th><th>Fundamental</th><th>Risk Gate</th></tr></thead>
+        <tbody>
+          <tr><td>AAPL</td><td>$228.40</td><td style="color:var(--ok)">82 / UNDERVALUED</td><td>APPROVED</td></tr>
+          <tr><td>MSFT</td><td>$415.10</td><td style="color:var(--ok)">78 / UNDERVALUED</td><td>APPROVED</td></tr>
+          <tr><td>BTC-USD</td><td>$94,200</td><td style="color:var(--warn)">— / CRYPTO</td><td>CAP 15%</td></tr>
+          <tr><td>FOLD (TSETMC)</td><td>14,250 IRR</td><td style="color:var(--ok)">74 / UNDERVALUED</td><td>APPROVED</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>ژورنال معاملات کاغذی (Paper Trading Journal)</h2>
+    <div class="form-row">
+      <input id="jSym" placeholder="Symbol (e.g. AAPL)" />
+      <select id="jSide"><option value="BUY">BUY</option><option value="SELL">SELL</option></select>
+      <input id="jQty" type="number" placeholder="Qty" value="10" />
+      <input id="jNote" placeholder="Evidence / Reason" />
+      <button onclick="addJournal()">ثبت در ژورنال</button>
+    </div>
+    <table>
+      <thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Evidence</th></tr></thead>
+      <tbody id="jBody">
+        <tr><td>10:15</td><td>AAPL</td><td style="color:var(--ok)">BUY</td><td>20</td><td>RiskGate OK · MonteCarlo P05 &gt; -8%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script src="i18n-11.js"></script>
+  <script>
+    (function drawChart() {
+      const c = document.getElementById("eqCanvas");
+      const ctx = c.getContext("2d");
+      const pts = [100, 102, 101, 105, 108, 107, 112, 115, 114, 119, 124];
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      pts.forEach((v, i) => {
+        const x = 20 + (i * (c.width - 40)) / (pts.length - 1);
+        const y = c.height - 20 - ((v - 95) / 35) * (c.height - 40);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    })();
+
+    function addJournal() {
+      const sym = (document.getElementById("jSym").value || "AAPL").toUpperCase();
+      const side = document.getElementById("jSide").value;
+      const qty = document.getElementById("jQty").value || "10";
+      const note = document.getElementById("jNote").value || "RiskGate Verified";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${new Date().toLocaleTimeString().slice(0,5)}</td><td>${sym}</td><td>${side}</td><td>${qty}</td><td>${note}</td>`;
+      document.getElementById("jBody").prepend(tr);
+    }
+  </script>
+</body>
+</html>
