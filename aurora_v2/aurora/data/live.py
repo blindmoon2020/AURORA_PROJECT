@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 USER_AGENT = "AURORA/1.0 (+https://aurora-d70y.onrender.com)"
-TIMEOUT_SECONDS = 8
+TIMEOUT_SECONDS = 12
 CACHE_TTL_SECONDS = 60
 
 
@@ -88,8 +88,62 @@ def _stooq(symbol: str) -> Quote:
                  previous_close=float(fields[6]) if False else None)
 
 
-PROVIDERS: Tuple[Tuple[str, Callable[[str], Quote]], ...] = (("yahoo", _yahoo),
-                                                             ("stooq", _stooq))
+def _yahoo2(symbol: str) -> Quote:
+    """The second Yahoo host fails independently of the first, which matters on a datacenter IP."""
+    url = (f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}"
+           f"?range=5d&interval=1d")
+    payload = json.loads(_get(url))
+    result = (payload.get("chart") or {}).get("result") or []
+    if not result:
+        raise LiveDataError(f"پاسخ خالی از yahoo2 برای {symbol}")
+    meta = result[0].get("meta") or {}
+    price = meta.get("regularMarketPrice")
+    if price is None:
+        raise LiveDataError(f"قیمت در yahoo2 نبود: {symbol}")
+    return Quote(symbol=symbol.upper(), price=float(price),
+                 currency=str(meta.get("currency") or "USD"),
+                 as_of=int(meta.get("regularMarketTime") or time.time()),
+                 fetched_at=int(time.time()), source="yahoo2",
+                 previous_close=meta.get("chartPreviousClose") or meta.get("previousClose"))
+
+
+_CRYPTO_IDS = {"BTC-USD": "bitcoin", "ETH-USD": "ethereum", "SOL-USD": "solana",
+               "XRP-USD": "ripple", "ADA-USD": "cardano", "DOGE-USD": "dogecoin"}
+
+
+def _coingecko(symbol: str) -> Quote:
+    """Crypto quotes that do not depend on an equity feed staying friendly to a server IP."""
+    key = symbol.upper()
+    coin = _CRYPTO_IDS.get(key)
+    if coin is None:
+        raise LiveDataError(f"این منبع فقط رمزارزهای شناخته‌شده را می‌دهد: {symbol}")
+    payload = json.loads(_get(f"https://api.coingecko.com/api/v3/simple/price"
+                              f"?ids={coin}&vs_currencies=usd"))
+    price = (payload.get(coin) or {}).get("usd")
+    if price is None:
+        raise LiveDataError(f"قیمت رمزارز نیامد: {symbol}")
+    return Quote(symbol=key, price=float(price), currency="USD", as_of=int(time.time()),
+                 fetched_at=int(time.time()), source="coingecko")
+
+
+def _erapi(symbol: str) -> Quote:
+    """FX from a free rate API: USDIRR, EURUSD and similar pairs."""
+    key = symbol.upper().replace("=X", "")
+    if len(key) != 6:
+        raise LiveDataError(f"این منبع فقط جفت‌ارز شش‌حرفی را می‌دهد: {symbol}")
+    base, quote_currency = key[:3], key[3:]
+    payload = json.loads(_get(f"https://open.er-api.com/v6/latest/{base}"))
+    rate = (payload.get("rates") or {}).get(quote_currency)
+    if rate is None:
+        raise LiveDataError(f"نرخ {key} نیامد")
+    return Quote(symbol=key, price=float(rate), currency=quote_currency,
+                 as_of=int(payload.get("time_last_update_unix") or time.time()),
+                 fetched_at=int(time.time()), source="open.er-api")
+
+
+PROVIDERS: Tuple[Tuple[str, Callable[[str], Quote]], ...] = (
+    ("yahoo", _yahoo), ("yahoo2", _yahoo2), ("coingecko", _coingecko),
+    ("open.er-api", _erapi), ("stooq", _stooq))
 
 _CACHE: Dict[str, Tuple[float, Quote]] = {}
 
@@ -109,12 +163,32 @@ def quote(symbol: str, use_cache: bool = True) -> Quote:
         try:
             got = provider(key)
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, LiveDataError,
-                ValueError) as exc:
+                ValueError, OSError) as exc:
             problems.append(f"{name}: {exc}")
             continue
         _CACHE[key] = (now, got)
         return got
     raise LiveDataError("همه منابع زنده شکست خوردند: " + " | ".join(problems))
+
+
+def diagnose(symbol: str = "SPY") -> Dict[str, object]:
+    """Ask every provider separately and report each answer.
+
+    This exists because a null quote is a symptom, not a diagnosis: on a datacenter IP one feed is
+    blocked while another answers, and the only way to know which is to ask them one by one.
+    """
+    rows = []
+    for name, provider in PROVIDERS:
+        started = time.time()
+        try:
+            got = provider(symbol)
+            rows.append({"provider": name, "ok": True, "price": got.price,
+                         "ms": int((time.time() - started) * 1000)})
+        except Exception as exc:                       # a diagnostic must never raise
+            rows.append({"provider": name, "ok": False, "error": str(exc)[:200],
+                         "ms": int((time.time() - started) * 1000)})
+    return {"symbol": symbol.upper(), "providers": rows,
+            "working": [r["provider"] for r in rows if r["ok"]]}
 
 
 def quotes(symbols: Sequence[str]) -> Dict[str, Optional[Dict[str, object]]]:

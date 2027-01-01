@@ -93,3 +93,28 @@ class LiveRouteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DiagnoseTests(unittest.TestCase):
+    def test_diagnose_reports_each_provider_separately(self):
+        def good(symbol):
+            return FAKE
+
+        def bad(symbol):
+            raise live.LiveDataError("blocked")
+        with mock.patch.object(live, "PROVIDERS", (("bad", bad), ("good", good))):
+            out = live.diagnose("SPY")
+        self.assertEqual(out["working"], ["good"])
+        self.assertFalse(out["providers"][0]["ok"])
+        self.assertIn("blocked", out["providers"][0]["error"])
+
+    def test_diagnose_never_raises_even_when_everything_breaks(self):
+        def boom(symbol):
+            raise RuntimeError("unexpected")
+        with mock.patch.object(live, "PROVIDERS", (("boom", boom),)):
+            self.assertEqual(live.diagnose("SPY")["working"], [])
+
+    def test_crypto_and_fx_have_dedicated_providers_in_the_chain(self):
+        names = [name for name, _ in live.PROVIDERS]
+        self.assertIn("coingecko", names)
+        self.assertIn("open.er-api", names)

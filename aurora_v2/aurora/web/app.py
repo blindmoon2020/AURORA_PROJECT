@@ -434,6 +434,13 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         return _json(200, {"alerts": [a.to_dict() for a in found],
                            "count": len(found)}).with_security()
 
+    if method == "GET" and path.split("?")[0] == "/api/live/diagnose":
+        from aurora.data import live
+        from urllib.parse import parse_qs
+        query = parse_qs(path.split("?", 1)[1]) if "?" in path else {}
+        symbol = (query.get("symbol") or ["SPY"])[0]
+        return _json(200, live.diagnose(symbol)).with_security()
+
     if method == "GET" and path == "/metrics":
         from aurora.web import metrics
         return Response(200, metrics.METRICS.render(),
