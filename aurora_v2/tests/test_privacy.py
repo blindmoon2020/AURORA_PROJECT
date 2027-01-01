@@ -41,9 +41,13 @@ class PseudonymTests(unittest.TestCase):
         self.assertNotIn("aziz", a)
 
     def test_missing_key_refuses_rather_than_guessing(self):
-        os.environ.pop("AURORA_PSEUDONYM_KEY", None)
-        with self.assertRaises(RuntimeError):
-            pseudonym("x")
+        previous = os.environ.pop("AURORA_PSEUDONYM_KEY", None)
+        try:
+            with self.assertRaises(RuntimeError):
+                pseudonym("x")
+        finally:
+            if previous is not None:
+                os.environ["AURORA_PSEUDONYM_KEY"] = previous
 
 
 class ExportTests(unittest.TestCase):

@@ -55,10 +55,16 @@ class CalibrationTests(unittest.TestCase):
 
 class AccountVaultTests(unittest.TestCase):
     def setUp(self):
+        self._previous = os.environ.get("AURORA_PSEUDONYM_KEY")
         os.environ["AURORA_PSEUDONYM_KEY"] = KEY
 
     def tearDown(self):
-        os.environ.pop("AURORA_PSEUDONYM_KEY", None)
+        # restore, never delete: another test in the same run still needs a key, and a deleted
+        # key makes an unrelated assertion fail far away from its cause
+        if self._previous is None:
+            os.environ.pop("AURORA_PSEUDONYM_KEY", None)
+        else:
+            os.environ["AURORA_PSEUDONYM_KEY"] = self._previous
 
     def test_money_is_integer_minor_units(self):
         safe = protect_account({"cash_balance": 1250.75})

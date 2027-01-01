@@ -245,4 +245,5 @@ def render(locale: str = i18n.DEFAULT_LOCALE) -> str:
   </section>
 
   <div id="res3"></div>
-</main><script>{_JS}</script></body></html>"""
+</main><script>{_JS}</script>
+<script src="i18n-11.js"></script></body></html>"""
