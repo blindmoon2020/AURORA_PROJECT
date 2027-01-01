@@ -144,3 +144,13 @@ class FallbackProviderTests(unittest.TestCase):
                    '{"last":"1,234.50"}}]}}')
         with mock.patch.object(live, "_get", return_value=payload):
             self.assertAlmostEqual(live._cnbc("SPY").price, 1234.5)
+
+
+class DiagnoseRouteTests(unittest.TestCase):
+    def test_diagnose_is_public_because_the_watch_workflow_has_no_session(self):
+        def good(symbol):
+            return FAKE
+        with mock.patch.object(live, "PROVIDERS", (("good", good),)):
+            res = web.handle("GET", "/api/live/diagnose?symbol=SPY")
+        self.assertEqual(res.status, 200)
+        self.assertIn("providers", res.body)

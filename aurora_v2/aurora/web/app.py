@@ -41,7 +41,8 @@ SECURITY_HEADERS: Dict[str, str] = {
 
 PUBLIC_PATHS = {"/health", "/", "/login", "/api/login",
                 "/api/register", "/openapi.json", "/robots.txt", "/sitemap.xml",
-                "/live", "/api/live/quotes", "/api/live/series", "/api/assessment",
+                "/live", "/api/live/quotes", "/api/live/series", "/api/live/diagnose",
+                "/api/assessment",
                 "/api/questionnaire"}
 
 
