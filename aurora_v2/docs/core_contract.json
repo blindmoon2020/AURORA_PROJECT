@@ -104,10 +104,22 @@
   "require": "(source: 'str', territory: 'str', for_redistribution: 'bool' = False) -> 'Entitlement'",
   "retention_cutoff": "(source: 'str', now_ts: 'int') -> 'int'"
  },
+ "aurora.data.fx": {
+  "clear_cache": "() -> 'None'",
+  "from_usd": "(amount_usd: 'float', currency: 'str') -> 'float'",
+  "rates": "(force: 'bool' = False) -> 'Dict[str, object]'",
+  "table_for_ui": "() -> 'Dict[str, object]'",
+  "to_usd": "(amount: 'float', currency: 'str') -> 'float'"
+ },
+ "aurora.data.journal_store": {
+  "JournalStore": "class",
+  "to_xlsx": "(rows: 'List[Dict[str, Any]]', sheet_name: 'str' = 'Journal') -> 'bytes'"
+ },
  "aurora.data.live": {
   "LiveDataError": "class",
   "Quote": "class",
   "clear_cache": "() -> 'None'",
+  "diagnose": "(symbol: 'str' = 'SPY') -> 'Dict[str, object]'",
   "quote": "(symbol: 'str', use_cache: 'bool' = True) -> 'Quote'",
   "quotes": "(symbols: 'Sequence[str]') -> 'Dict[str, Optional[Dict[str, object]]]'",
   "series": "(symbol: 'str', days: 'int' = 30) -> 'Dict[str, object]'"
@@ -389,8 +401,12 @@
   "supported": "() -> 'List[Dict[str, object]]'",
   "translate": "(key: 'str', locale: 'str' = 'fa') -> 'str'"
  },
+ "aurora.web.i18n_pack": {},
  "aurora.web.journal_page": {
   "render": "(locale: 'str' = 'fa', journal_dir: 'Optional[Path]' = None) -> 'str'"
+ },
+ "aurora.web.journey_page": {
+  "render": "() -> 'str'"
  },
  "aurora.web.live_page": {
   "render": "() -> 'str'"

@@ -156,6 +156,14 @@ CURRENCIES: Dict[str, Dict[str, object]] = {
     "CHF": {"label": "فرانک سوئیس", "symbol": "CHF", "decimals": 2, "peg": None},
     "USDT": {"label": "تتر", "symbol": "₮", "decimals": 2, "peg": "USD"},
     "USDC": {"label": "استیبل‌کوین USDC", "symbol": "USDC", "decimals": 2, "peg": "USD"},
+    # The eleven site languages name eleven currencies; a client entering capital in roubles,
+    # yuan, yen, lira or a Kuwaiti dinar must not be told their money is unsupported.
+    "RUB": {"label": "روبل روسیه", "symbol": "₽", "decimals": 2, "peg": None},
+    "TRY": {"label": "لیر ترکیه", "symbol": "₺", "decimals": 2, "peg": None},
+    "CNY": {"label": "یوان چین", "symbol": "¥", "decimals": 2, "peg": None},
+    "JPY": {"label": "ین ژاپن", "symbol": "¥", "decimals": 0, "peg": None},
+    "KWD": {"label": "دینار کویت", "symbol": "د.ك", "decimals": 3, "peg": "USD"},
+    "BTC": {"label": "بیت‌کوین", "symbol": "₿", "decimals": 8, "peg": None},
 }
 
 

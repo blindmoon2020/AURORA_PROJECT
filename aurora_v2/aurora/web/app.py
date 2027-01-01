@@ -42,7 +42,7 @@ SECURITY_HEADERS: Dict[str, str] = {
 PUBLIC_PATHS = {"/health", "/", "/login", "/api/login",
                 "/api/register", "/openapi.json", "/robots.txt", "/sitemap.xml",
                 "/live", "/api/live/quotes", "/api/live/series", "/api/live/diagnose",
-                "/api/assessment",
+                "/api/assessment", "/journey", "/i18n-11.js", "/api/fx",
                 "/api/questionnaire"}
 
 
@@ -51,11 +51,14 @@ class Response:
     status: int
     body: str
     headers: Dict[str, str] = field(default_factory=dict)
+    # A spreadsheet is bytes, not text: decoding it into a str and re-encoding as UTF-8 corrupts
+    # every byte above 0x7F. When `raw` is set the server writes it untouched.
+    raw: Optional[bytes] = None
 
     def with_security(self) -> "Response":
         merged = dict(SECURITY_HEADERS)
         merged.update(self.headers)
-        return Response(self.status, self.body, merged)
+        return Response(self.status, self.body, merged, self.raw)
 
 
 class RateLimiter:
@@ -401,6 +404,58 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         return Response(200, live_page.render(),
                         {"Content-Type": "text/html; charset=utf-8"}).with_security()
 
+    if path.split("?")[0].startswith("/api/journal"):
+        from aurora.data.journal_store import JournalStore, to_xlsx
+        store_obj = auth if hasattr(auth, "db") else getattr(auth, "_store", None)
+        if store_obj is None or not hasattr(store_obj, "db"):
+            return _json(501, {"error": "ژورنال در این نصب فعال نیست"}).with_security()
+        journal = JournalStore(store_obj.db)
+        token = headers.get("authorization", "") or _cookie_token(headers)
+        if token.lower().startswith("bearer "):
+            token = token[7:]
+        try:
+            session = auth.authenticate(token)
+        except PermissionError:
+            return _json(401, {"error": "نشست نامعتبر یا منقضی است"}).with_security()
+        user_id = str(session.get("user_id") if isinstance(session, dict) else session)
+        clean = path.split("?")[0]
+        if method == "GET" and clean == "/api/journal":
+            return _json(200, {"trades": journal.list(user_id),
+                               "summary": journal.summary(user_id)}).with_security()
+        if method == "GET" and clean == "/api/journal/export.xlsx":
+            data = to_xlsx(journal.list(user_id, limit=10_000))
+            return Response(200, "", {
+                "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "Content-Disposition": 'attachment; filename="aurora-journal.xlsx"'},
+                raw=data).with_security()
+        if method == "POST" and clean == "/api/journal":
+            try:
+                payload = json.loads(body or "{}")
+            except json.JSONDecodeError:
+                return _json(400, {"error": "بدنه درخواست JSON معتبر نیست"}).with_security()
+            try:
+                return _json(201, journal.add(user_id, payload)).with_security()
+            except (ValueError, TypeError) as exc:
+                return _json(400, {"error": str(exc)}).with_security()
+        parts = clean.strip("/").split("/")
+        if len(parts) == 3 and parts[0] == "api" and parts[1] == "journal":
+            try:
+                entry_id = int(parts[2])
+            except ValueError:
+                return _json(400, {"error": "شناسه معامله نامعتبر است"}).with_security()
+            if method == "DELETE":
+                journal.delete(user_id, entry_id)
+                return _json(200, {"deleted": entry_id}).with_security()
+            if method == "POST" and clean.endswith("/close"):
+                try:
+                    payload = json.loads(body or "{}")
+                    return _json(200, journal.close(user_id, entry_id,
+                                                    payload.get("exit_price"),
+                                                    payload.get("fees"))).with_security()
+                except (ValueError, TypeError, KeyError) as exc:
+                    return _json(400, {"error": str(exc)}).with_security()
+        return _json(404, {"error": "مسیر ژورنال یافت نشد"}).with_security()
+
     if method == "GET" and path == "/openapi.json":
         from aurora.web import openapi
         return _json(200, openapi.document()).with_security()
@@ -441,6 +496,24 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         query = parse_qs(path.split("?", 1)[1]) if "?" in path else {}
         symbol = (query.get("symbol") or ["SPY"])[0]
         return _json(200, live.diagnose(symbol)).with_security()
+
+    if method == "GET" and path.split("?")[0] == "/journey":
+        from aurora.web import journey_page
+        return Response(200, journey_page.render(),
+                        {"Content-Type": "text/html; charset=utf-8"}).with_security()
+
+    if method == "GET" and path.split("?")[0] == "/i18n-11.js":
+        import pathlib as _pl
+        target = _pl.Path("site") / "i18n-11.js"
+        if not target.exists():
+            return _json(404, {"error": "فایل ترجمه موجود نیست"}).with_security()
+        return Response(200, target.read_text(encoding="utf-8"),
+                        {"Content-Type": "application/javascript; charset=utf-8",
+                         "Cache-Control": "public, max-age=300"}).with_security()
+
+    if method == "GET" and path.split("?")[0] == "/api/fx":
+        from aurora.data import fx
+        return _json(200, fx.table_for_ui()).with_security()
 
     if method == "GET" and path == "/metrics":
         from aurora.web import metrics

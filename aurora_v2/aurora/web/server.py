@@ -14,7 +14,7 @@ import argparse
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 from aurora.saas.auth_store import AuthStore
 from aurora.web import app as router
@@ -53,7 +53,7 @@ def build_handler(auth, limiter, static_root: str = "", suitability_store=None) 
                                     client=self.client_address[0],
                                     suitability_store=suitability_store)
                 t.status = res.status
-            self._send(res.status, res.body, res.headers)
+            self._send(res.status, res.body, res.headers, getattr(res, "raw", None))
 
         def _drain(self, limit: int) -> None:
             remaining = limit
@@ -63,8 +63,9 @@ def build_handler(auth, limiter, static_root: str = "", suitability_store=None) 
                     break
                 remaining -= len(chunk)
 
-        def _send(self, status: int, body: str, headers: Dict[str, str]) -> None:
-            payload = body.encode("utf-8")
+        def _send(self, status: int, body: str, headers: Dict[str, str],
+                  raw: Optional[bytes] = None) -> None:
+            payload = raw if raw is not None else body.encode("utf-8")
             self.send_response(status)
             for key, value in headers.items():
                 self.send_header(key, value)
