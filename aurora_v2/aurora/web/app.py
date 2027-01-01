@@ -40,7 +40,7 @@ SECURITY_HEADERS: Dict[str, str] = {
 }
 
 PUBLIC_PATHS = {"/health", "/", "/login", "/api/login",
-                "/api/register", "/openapi.json"}
+                "/api/register", "/openapi.json", "/robots.txt", "/sitemap.xml"}
 
 
 @dataclass
@@ -375,6 +375,18 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         from aurora.web import metrics
         return Response(200, metrics.METRICS.render(),
                         {"Content-Type": "text/plain; version=0.0.4"}).with_security()
+
+    if method == "GET" and path in ("/robots.txt", "/sitemap.xml"):
+        # the files existed in site/ but nothing served them: a crawler got 401 from a file that
+        # was already written. Serving them is the difference between indexed and invisible.
+        import pathlib as _pathlib
+        name = path.split("/")[-1]
+        target = _pathlib.Path("site") / name
+        if not target.exists():
+            return _json(404, {"error": "فایل موجود نیست"}).with_security()
+        ctype = "text/plain; charset=utf-8" if name == "robots.txt" else "application/xml"
+        return Response(200, target.read_text(encoding="utf-8"),
+                        {"Content-Type": ctype}).with_security()
 
     if method == "GET" and path == "/api/model-cards":
         from aurora.web import endpoints
