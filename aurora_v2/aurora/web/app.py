@@ -40,7 +40,9 @@ SECURITY_HEADERS: Dict[str, str] = {
 }
 
 PUBLIC_PATHS = {"/health", "/", "/login", "/api/login",
-                "/api/register", "/openapi.json", "/robots.txt", "/sitemap.xml"}
+                "/api/register", "/openapi.json", "/robots.txt", "/sitemap.xml",
+                "/live", "/api/live/quotes", "/api/live/series", "/api/assessment",
+                "/api/questionnaire"}
 
 
 @dataclass
@@ -161,12 +163,14 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
     # The legacy 12-item / 4-dimension questionnaire is no longer a public surface (P0-09).
     # It is kept out of the router with an explicit retirement response instead of silently
     # serving a second, divergent instrument next to the canonical 24-item psychometrics.
-    if path == "/api/questionnaire":
+    if path.split("?")[0] == "/api/questionnaire":
         return _json(410, {"error": "این پرسشنامه بازنشسته شد؛ از /api/assessment استفاده کنید",
                            "code": "ENDPOINT_RETIRED",
                            "successor": "/api/assessment"}).with_security()
 
-    if path not in PUBLIC_PATHS:
+    # compare without the query string: a public route called with ?symbols=… was being treated as
+    # a private one because the raw path never equals the entry in the set
+    if path.split("?")[0] not in PUBLIC_PATHS:
         token = headers.get("authorization", "") or _cookie_token(headers)
         if token.lower().startswith("bearer "):
             token = token[7:]
@@ -235,7 +239,7 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
         from aurora.web import onboarding_api
         return _json(200, onboarding_api.languages()).with_security()
 
-    if method == "GET" and path == "/api/assessment":
+    if method == "GET" and path.split("?")[0] == "/api/assessment":
         from aurora.web import onboarding_api
         return _json(200, onboarding_api.assessment_form()).with_security()
 
@@ -367,9 +371,68 @@ def handle(method: str, path: str, body: str = "", headers: Optional[Dict[str, s
                               bool(payload.get("permission", False)))
         return _json(200, sheet.to_dict()).with_security()
 
+    if method == "GET" and path.split("?")[0] == "/api/live/quotes":
+        from aurora.data import live
+        from urllib.parse import parse_qs
+        query = parse_qs(path.split("?", 1)[1]) if "?" in path else {}
+        raw = (query.get("symbols") or ["SPY,GLD,TLT,EEM,BTC-USD"])[0]
+        symbols = [s.strip() for s in raw.split(",") if s.strip()][:12]
+        return _json(200, {"quotes": live.quotes(symbols), "ttl_seconds": live.CACHE_TTL_SECONDS,
+                           "note": "قیمت‌ها از منابع رایگان با ذکر منبع؛ نماد ناموفق null است"}
+                     ).with_security()
+
+    if method == "GET" and path.split("?")[0] == "/api/live/series":
+        from aurora.data import live
+        from urllib.parse import parse_qs
+        query = parse_qs(path.split("?", 1)[1]) if "?" in path else {}
+        symbol = (query.get("symbol") or ["SPY"])[0]
+        try:
+            days = int((query.get("days") or ["30"])[0])
+        except ValueError:
+            days = 30
+        try:
+            return _json(200, live.series(symbol, max(5, min(days, 365)))).with_security()
+        except (live.LiveDataError, ValueError) as exc:
+            return _json(502, {"error": str(exc)}).with_security()
+
+    if method == "GET" and path.split("?")[0] == "/live":
+        from aurora.web import live_page
+        return Response(200, live_page.render(),
+                        {"Content-Type": "text/html; charset=utf-8"}).with_security()
+
     if method == "GET" and path == "/openapi.json":
         from aurora.web import openapi
         return _json(200, openapi.document()).with_security()
+
+    if method == "POST" and path.split("?")[0] in ("/api/rebalance/plan", "/api/alerts"):
+        from aurora.portfolio import rebalance as rb
+        from aurora.risk import alerts as alertmod
+        try:
+            payload = json.loads(body or "{}")
+        except json.JSONDecodeError:
+            return _json(400, {"error": "بدنه درخواست JSON معتبر نیست"}).with_security()
+        try:
+            current = {str(k): float(v) for k, v in (payload.get("current") or {}).items()}
+            targets = {str(k): float(v) for k, v in (payload.get("targets") or {}).items()}
+            prices = {str(k): float(v) for k, v in (payload.get("prices") or {}).items()}
+            equity = float(payload.get("equity", 0))
+        except (TypeError, ValueError):
+            return _json(400, {"error": "ورودی‌ها باید عدد باشند"}).with_security()
+        if not targets:
+            return _json(400, {"error": "وزن‌های هدف لازم است"}).with_security()
+        if path.split("?")[0] == "/api/rebalance/plan":
+            if equity <= 0:
+                return _json(400, {"error": "سرمایه باید مثبت باشد"}).with_security()
+            result = rb.plan(current, targets, prices, equity)
+            return _json(200, {
+                "instructions": [i.__dict__ for i in result.instructions],
+                "refused": result.refused, "cash_after": result.cash_after,
+                "turnover": result.turnover, "drift": rb.drift(current, targets),
+                "note": "فروش‌ها پیش از خریدها اجرا می‌شوند تا اهرم لازم نشود",
+            }).with_security()
+        found = alertmod.drift_alerts(current, targets)
+        return _json(200, {"alerts": [a.to_dict() for a in found],
+                           "count": len(found)}).with_security()
 
     if method == "GET" and path == "/metrics":
         from aurora.web import metrics

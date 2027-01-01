@@ -92,13 +92,19 @@ def score() -> dict:
 
     add("داده و کیفیت داده", "داده چندمنبعی با کش و اعتبارسنجی", 0.5,
         _exists("aurora/data/validate.py", "aurora/data/data_cache.py"), "validate + data_cache")
-    add("داده و کیفیت داده", "دسترسی point-in-time بدون نگاه به آینده", 0.3,
+    add("داده و کیفیت داده", "دسترسی point-in-time بدون نگاه به آینده", 0.2,
         _exists("aurora/data/point_in_time.py"), "point_in_time.py با LookaheadError")
+    add("داده و کیفیت داده", "داده زنده با منبع، fallback و کش", 0.2,
+        _exists("aurora/data/live.py"), "live.py + /api/live/quotes + صفحه /live")
     add("داده و کیفیت داده", "پنل بدون سوگیری بقا", 0.2, False,
         "ابزار آماده، پنل خریده نشده")
 
     add("اجرا و کارگزار", "کاغذی، بلیت دستی و گارد پیش‌معاملاتی", 0.6,
         _exists("aurora/execution/paper.py", "aurora/execution/guard.py"), "paper + guard")
+    add("اجرا و کارگزار", "برنامه بازتوازن با فروش پیش از خرید", 0.2,
+        _exists("aurora/portfolio/rebalance.py"), "rebalance.py + /api/rebalance/plan")
+    add("اجرا و کارگزار", "موتور هشدار با تحویل از outbox", 0.2,
+        _exists("aurora/risk/alerts.py"), "alerts.py + /api/alerts")
     add("اجرا و کارگزار", "اتصال واقعی کارگزار", 0.4, False, "بدون کلید کارگزار")
 
     add("رابط وب، موبایل و زبان‌ها", "پورتال، ژورنال و طراحی", 0.4,
