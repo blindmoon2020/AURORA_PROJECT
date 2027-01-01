@@ -81,6 +81,10 @@
   "provider_symbol": "(ticker: str, venue_code: str) -> str",
   "venues_in": "(continent: str) -> List[aurora.core.market_registry.Exchange]"
  },
+ "aurora.core.outbox": {
+  "Message": "class",
+  "Outbox": "class"
+ },
  "aurora.core.types": {
   "Candle": "class",
   "Side": "class",
@@ -89,6 +93,21 @@
  "aurora.data.db": {
   "Database": "class",
   "scaling_note": "(writers_per_second: 'float' = 0.0) -> 'Tuple[str, str]'"
+ },
+ "aurora.data.entitlements": {
+  "Entitlement": "class",
+  "EntitlementError": "class",
+  "purge_list": "(sources: 'Optional[Sequence[str]]' = None) -> 'List[Dict[str, object]]'",
+  "require": "(source: 'str', territory: 'str', for_redistribution: 'bool' = False) -> 'Entitlement'",
+  "retention_cutoff": "(source: 'str', now_ts: 'int') -> 'int'"
+ },
+ "aurora.data.point_in_time": {
+  "LookaheadError": "class",
+  "Observation": "class",
+  "as_of": "(observations: 'Iterable[Observation]', decision_ts: 'int') -> 'List[Observation]'",
+  "guard": "(observations: 'Iterable[Observation]', decision_ts: 'int') -> 'List[Observation]'",
+  "series": "(observations: 'Iterable[Observation]', key: 'str', decision_ts: 'int') -> 'List[float]'",
+  "value_at": "(observations: 'Iterable[Observation]', key: 'str', decision_ts: 'int') -> 'Optional[float]'"
  },
  "aurora.data.survivorship": {
   "Coverage": "class",

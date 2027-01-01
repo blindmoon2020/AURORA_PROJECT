@@ -165,6 +165,118 @@ Priority order: **(1) cybersecurity, customer/data protection and authentication
 **Stop rules:** no real capital before V1+V2+license+security; no real customer data before encryption/RLS/monitoring/backup; no `validated=True` or clinical/regulatory use before psychometric validation; until legal review/license, AURORA is a research/analytics tool only. Full details are in [`docs/FULL_AUDIT_2026-12-30.md`](docs/FULL_AUDIT_2026-12-30.md) sections 5–6.
 
 ## Provenance, license and disclaimer
+## Run it on your own data
+
+```bash
+python scripts/run_backtest.py --data csv --csv path/to/EURUSD_M5.csv \
+    --dna strategies/ema_cross_eurusd.json --out runs/eurusd/decisions.jsonl
+```
+
+The CSV adapter accepts `ts,open,high,low,close[,volume]` with common header
+aliases and epoch or ISO timestamps.
+
+## Add a strategy without touching the engine
+
+Write a JSON DNA file: type, parameters, risk limits. The loader validates it,
+`DnaError` explains exactly what is wrong, and the same walk-forward machinery
+applies without code changes. That is the "strategy as data" idea AURORA always
+claimed and did not have.
+
+## Repository layout
+
+```
+aurora_v2/
+  aurora/            the package (see Architecture)
+  strategies/        DNA files; adding a variant is a JSON file
+  scripts/           run_backtest.py, research.py, equity_svg.py
+  tests/             64 stdlib tests
+  docs/              vision, review, research reports, positioning, broker setup
+  datasets/          pinned cleaned series so results are reproducible
+  results/           OOS trades, equity curves, SVG charts
+.github/workflows/   CI: 3 Python versions, tests, two smoke backtests
+```
+
+## Roadmap, in order, no skipping
+
+1. swap/financing in the cost model, then a portfolio layer with correlation-aware exposure
+2. a premise with an economic reason (carry, session liquidity, volatility premium), pre-registered before touching data
+3. multi-symbol, 10+ year walk-forward with the trial count declared up front
+4. paper execution with an order state machine and measured TCA
+5. small live capital only after V1 and V2 both clear
+
+## What is deliberately not here
+
+No multi-agent "AI council", no self-improving architecture, no microservices, no
+dashboard, no cloud. Each would add surface area without adding expectancy. The
+conditions for revisiting any of them are written down in the vision document.
+
+## For a buyer or investor
+
+What you can verify today: the code, the tests, the two research reports, and the
+fact that the system reports "no edge" about its own strategy. What does not exist
+yet: a track record, live execution, measured transaction costs. Anyone pricing
+this as a profitable bot today is pricing something that is not in the repository.
+
+## Requirements and contribution
+
+Python 3.10+. No runtime dependencies, by design: `requirements.txt` is empty and
+the measured core must stay reproducible. Tests use stdlib `unittest`; CI runs them
+on 3.10, 3.11 and 3.12. Architecture changes to `core`, `risk` or `execution` need
+a short ADR: decision, alternatives, effect on results, rollback.
+
+## Disclaimer
+
+Research software. Nothing here is investment advice, and the measured results
+show no proven edge. Trading foreign exchange with leverage can lose more than
+the account holds.
+
+## Decision record
+
+Every decision taken so far, with its reason and its revision, is consolidated in
+[`docs/DECISIONS_LOG.md`](docs/DECISIONS_LOG.md): asset scope (206 instruments across
+9 classes), free versus keyed data sources, the verdict on each third-party site, the
+LLM router policy, the security doctrine, the real cost model, the gates, and the four
+core contracts nothing is allowed to break.
+
+
+## پیشرفت مهندسی و ممیزی یازده‌نفره (۱ ژانویه ۲۰۲۷)
+
+**پیشرفت مهندسی: ۷۹٪** با روش وزن‌دار و شاهد برای هر امتیاز در `docs/PROGRESS_SCORE.md`.
+ممیزی یازده‌نفره و مقایسه رقابتی در `docs/PANEL_REVIEW_v2.md`.
+
+از مخزن NEXORA سه الگوی زیرساختی پذیرفته و پیاده شد:
+
+| الگو | فایل | تست |
+| --- | --- | --- |
+| Outbox تراکنشی با لیز و قرنطینه | `aurora/core/outbox.py` | ۶ تست |
+| دسترسی point-in-time با `LookaheadError` | `aurora/data/point_in_time.py` | ۴ تست |
+| مجوز داده، منطقه و نگهداشت | `aurora/data/entitlements.py` | ۵ تست |
+
+| سطح تست | زمان |
+| --- | --- |
+| دموی زنده مشتری | اکنون |
+| تست عملیاتی با داده واقعی | ۲ تا ۳ هفته |
+| اجرای واقعی با پول کم | ۸ تا ۱۲ هفته، مشروط به دروازه لبه |
+
+## ممیزی پنل هفت‌نفره (۵ دسامبر ۲۰۲۶)
+
+ویرایش ۱.۰ در `docs/PANEL_REVIEW_v1.md`: هفت نقش حرفه‌ای، ۱۸ قابلیت مقایسه‌شده با پلتفرم‌های مرجع،
+۱۵ ضعف ثبت‌شده با شاهد، و ۱۰ مرحله باقی‌مانده با گیت خروج.
+
+| مرحله | عنوان | وضعیت |
+| --- | --- | --- |
+| M1 | TOTP و رمزنگاری فیلدهای حساس | بعدی |
+| M2 | VaR تاریخی و سناریوهای بحران | صف |
+| M3 | گزارش PDF و کارمزد واقعی | صف |
+| M4 | اعتبارسنجی پرسشنامه (کرونباخ) | صف |
+| M5 | دسترس‌پذیری و اپ بومی | صف |
+| M6 | Postgres و میزبان پایدار | نیازمند تصمیم |
+| M7 | پایش و هشدار | صف |
+| M8 | اجرای واقعی سفارش | نیازمند دسترسی |
+| M9 | لبه اثبات‌شده | در جریان (شبانه) |
+| M10 | مجوز و امانت‌داری | بیرونی |
+
+سایت زنده دمو: https://aurora-d70y.onrender.com
 
 - `AURORA_PROJECT` is the sole product repository; `NEXORA` and `aurora-quant-platform` are donors only. Adaptations require a provenance row in [`docs/DONOR_PROVENANCE.md`](docs/DONOR_PROVENANCE.md), tests, and a separate PR. NEXORA's owner permission is recorded; no NEXORA code has been copied so far — only patterns re-implemented. `aurora-quant-platform` is MIT-licensed.
 - **License:** no `LICENSE` file exists in this repository. The old README's MIT claim was unsupported; do not treat the code as MIT-licensed or commercially usable until the owner resolves ownership and adds a license file.
