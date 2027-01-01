@@ -118,3 +118,29 @@ class DiagnoseTests(unittest.TestCase):
         names = [name for name, _ in live.PROVIDERS]
         self.assertIn("coingecko", names)
         self.assertIn("open.er-api", names)
+
+
+class FallbackProviderTests(unittest.TestCase):
+    """The deployed site returned null for equities because the datacenter IP is refused by the
+    first provider. These tests pin the shape of the fallback answer, not the network."""
+
+    def test_cnbc_payload_is_parsed(self):
+        payload = ('{"FormattedQuoteResult":{"FormattedQuote":[{"currency":"USD",'
+                   '"previous_day_closing":"100.0","ExtendedMktQuote":{"last":"110.5"}}]}}')
+        with mock.patch.object(live, "_get", return_value=payload):
+            q = live._cnbc("SPY")
+        self.assertAlmostEqual(q.price, 110.5)
+        self.assertAlmostEqual(q.previous_close, 100.0)
+        self.assertEqual(q.source, "cnbc")
+
+    def test_cnbc_without_a_price_is_an_error_not_a_zero(self):
+        payload = '{"FormattedQuoteResult":{"FormattedQuote":[{"last":"N/A"}]}}'
+        with mock.patch.object(live, "_get", return_value=payload):
+            with self.assertRaises(live.LiveDataError):
+                live._cnbc("SPY")
+
+    def test_a_dollar_sign_or_comma_does_not_break_the_number(self):
+        payload = ('{"FormattedQuoteResult":{"FormattedQuote":[{"ExtendedMktQuote":'
+                   '{"last":"1,234.50"}}]}}')
+        with mock.patch.object(live, "_get", return_value=payload):
+            self.assertAlmostEqual(live._cnbc("SPY").price, 1234.5)

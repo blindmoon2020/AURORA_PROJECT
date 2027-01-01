@@ -141,8 +141,33 @@ def _erapi(symbol: str) -> Quote:
                  fetched_at=int(time.time()), source="open.er-api")
 
 
+def _cnbc(symbol: str) -> Quote:
+    """CNBC's public quote service: no key, and it answers a datacenter IP where Yahoo does not."""
+    url = ("https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol"
+           f"?symbols={symbol}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1"
+           "&output=json&events=1")
+    payload = json.loads(_get(url))
+    quotes = ((payload.get("FormattedQuoteResult") or {}).get("FormattedQuote") or [])
+    if not quotes:
+        raise LiveDataError(f"پاسخ سی‌ان‌بی‌سی برای {symbol} خالی بود")
+    row = quotes[0]
+    extended = row.get("ExtendedMktQuote") or {}
+    raw_price = extended.get("last") or row.get("last") or row.get("Last")
+    if raw_price in (None, "", "N/A"):
+        raise LiveDataError(f"قیمت در پاسخ سی‌ان‌بی‌سی نبود: {symbol}")
+    price = float(str(raw_price).replace(",", ""))
+    prev = row.get("previous_day_closing") or row.get("PreviousDayClosing")
+    try:
+        prev_val = float(str(prev).replace(",", "")) if prev not in (None, "", "N/A") else None
+    except ValueError:
+        prev_val = None
+    return Quote(symbol=symbol.upper(), price=price, currency=str(row.get("currency") or "USD"),
+                 as_of=int(time.time()), fetched_at=int(time.time()), source="cnbc",
+                 previous_close=prev_val)
+
+
 PROVIDERS: Tuple[Tuple[str, Callable[[str], Quote]], ...] = (
-    ("yahoo", _yahoo), ("yahoo2", _yahoo2), ("coingecko", _coingecko),
+    ("yahoo", _yahoo), ("yahoo2", _yahoo2), ("cnbc", _cnbc), ("coingecko", _coingecko),
     ("open.er-api", _erapi), ("stooq", _stooq))
 
 _CACHE: Dict[str, Tuple[float, Quote]] = {}
